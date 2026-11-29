@@ -26,19 +26,19 @@ jobs:
       - uses: DeterminateSystems/magic-nix-cache-action@main
 
       - name: Check formatting
-        run: nix develop ../.. --command gleam format --check
+        run: nix develop ../..#ci --command gleam format --check
 
       - name: Install dependencies
-        run: nix develop ../.. --command gleam deps download
+        run: nix develop ../..#ci --command gleam deps download
 
       - name: Check code (JavaScript target)
-        run: nix develop ../.. --command gleam check --target javascript
+        run: nix develop ../..#ci --command gleam check --target javascript
 
       - name: Build (JavaScript target)
-        run: nix develop ../.. --command gleam build --target javascript
+        run: nix develop ../..#ci --command gleam build --target javascript
 
       - name: Run tests (Node.js runtime)
-        run: nix develop ../.. --command gleam test --target javascript --runtime node
+        run: nix develop ../..#ci --command gleam test --target javascript --runtime node
 
   test-javascript-deno:
     name: Test JavaScript Target (Deno)
@@ -58,13 +58,13 @@ jobs:
       - uses: DeterminateSystems/magic-nix-cache-action@main
 
       - name: Install dependencies
-        run: nix develop ../.. --command gleam deps download
+        run: nix develop ../..#ci --command gleam deps download
 
       - name: Build (JavaScript target)
-        run: nix develop ../.. --command gleam build --target javascript
+        run: nix develop ../..#ci --command gleam build --target javascript
 
       - name: Run tests (Deno runtime)
-        run: nix develop ../.. --command gleam test --target javascript --runtime deno
+        run: nix develop ../..#ci --command gleam test --target javascript --runtime deno
 
   test-javascript-bun:
     name: Test JavaScript Target (Bun)
@@ -84,13 +84,13 @@ jobs:
       - uses: DeterminateSystems/magic-nix-cache-action@main
 
       - name: Install dependencies
-        run: nix develop ../.. --command gleam deps download
+        run: nix develop ../..#ci --command gleam deps download
 
       - name: Build (JavaScript target)
-        run: nix develop ../.. --command gleam build --target javascript
+        run: nix develop ../..#ci --command gleam build --target javascript
 
       - name: Run tests (Bun runtime)
-        run: nix develop ../.. --command gleam test --target javascript --runtime bun
+        run: nix develop ../..#ci --command gleam test --target javascript --runtime bun
 
   test-erlang:
     name: Test Erlang Target
@@ -110,16 +110,16 @@ jobs:
       - uses: DeterminateSystems/magic-nix-cache-action@main
 
       - name: Check formatting
-        run: nix develop ../.. --command gleam format --check
+        run: nix develop ../..#ci --command gleam format --check
 
       - name: Install dependencies
-        run: nix develop ../.. --command gleam deps download
+        run: nix develop ../..#ci --command gleam deps download
 
       - name: Build (Erlang target)
-        run: nix develop ../.. --command gleam build --target erlang
+        run: nix develop ../..#ci --command gleam build --target erlang
 
       - name: Run tests (Erlang target)
-        run: nix develop ../.. --command gleam test --target erlang
+        run: nix develop ../..#ci --command gleam test --target erlang
 
   test-cli:
     name: Test hinoto_cli
@@ -139,13 +139,13 @@ jobs:
       - uses: DeterminateSystems/magic-nix-cache-action@main
 
       - name: Check formatting
-        run: nix develop ../.. --command gleam format --check src test
+        run: nix develop ../..#ci --command gleam format --check src test
 
       - name: Install dependencies
-        run: nix develop ../.. --command gleam deps download
+        run: nix develop ../..#ci --command gleam deps download
 
       - name: Check code
-        run: nix develop ../.. --command gleam check
+        run: nix develop ../..#ci --command gleam check
 
       - name: Run tests
-        run: nix develop ../.. --command gleam test
+        run: nix develop ../..#ci --command gleam test
