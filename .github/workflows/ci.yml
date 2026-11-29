@@ -25,14 +25,14 @@ jobs:
 
       - uses: DeterminateSystems/magic-nix-cache-action@main
 
+      - name: Check formatting
+        run: nix develop ../.. --command gleam format --check
+
       - name: Install dependencies
         run: nix develop ../.. --command gleam deps download
 
       - name: Check code (JavaScript target)
         run: nix develop ../.. --command gleam check --target javascript
-
-      - name: Check formatting
-        run: nix develop ../.. --command gleam format --check
 
       - name: Build (JavaScript target)
         run: nix develop ../.. --command gleam build --target javascript
@@ -109,6 +109,9 @@ jobs:
 
       - uses: DeterminateSystems/magic-nix-cache-action@main
 
+      - name: Check formatting
+        run: nix develop ../.. --command gleam format --check
+
       - name: Install dependencies
         run: nix develop ../.. --command gleam deps download
 
@@ -117,9 +120,6 @@ jobs:
 
       - name: Run tests (Erlang target)
         run: nix develop ../.. --command gleam test --target erlang
-
-      - name: Check formatting
-        run: nix develop ../.. --command gleam format --check
 
   test-cli:
     name: Test hinoto_cli
@@ -138,6 +138,9 @@ jobs:
 
       - uses: DeterminateSystems/magic-nix-cache-action@main
 
+      - name: Check formatting
+        run: nix develop ../.. --command gleam format --check src test
+
       - name: Install dependencies
         run: nix develop ../.. --command gleam deps download
 
@@ -146,6 +149,3 @@ jobs:
 
       - name: Run tests
         run: nix develop ../.. --command gleam test
-
-      - name: Check formatting
-        run: nix develop ../.. --command gleam format --check src test
