@@ -55,9 +55,8 @@ pub type SyncWebSocketHandler(state, ctx) {
 /// Creates a promise-based WebSocket handler for JavaScript runtimes.
 pub fn handler(
   on_open on_open: fn(WebSocket, state, ctx) -> Promise(state),
-  on_message on_message: fn(WebSocket, state, ctx, WebSocketMessage) -> Promise(
-    state,
-  ),
+  on_message on_message: fn(WebSocket, state, ctx, WebSocketMessage) ->
+    Promise(state),
   on_close on_close: fn(WebSocket, state, ctx) -> Promise(Nil),
 ) -> WebSocketHandler(state, ctx) {
   WebSocketHandler(on_open:, on_message:, on_close:)
@@ -77,8 +76,8 @@ pub fn wrap(inner: Dynamic) -> WebSocket {
   WebSocket(inner)
 }
 
-/// Sends a text frame over the WebSocket.
 @target(javascript)
+/// Sends a text frame over the WebSocket.
 @external(javascript, "./websocket_ffi.mjs", "sendText")
 pub fn send_text(socket: WebSocket, text: String) -> Nil
 
@@ -94,8 +93,8 @@ pub fn send_text(socket: WebSocket, text: String) -> Nil {
 @external(erlang, "websocket_ffi", "send_text")
 fn send_text_erlang(inner: Dynamic, text: String) -> Nil
 
-/// Sends a binary frame over the WebSocket.
 @target(javascript)
+/// Sends a binary frame over the WebSocket.
 @external(javascript, "./websocket_ffi.mjs", "sendBinary")
 pub fn send_binary(socket: WebSocket, data: BitArray) -> Nil
 
@@ -111,8 +110,8 @@ pub fn send_binary(socket: WebSocket, data: BitArray) -> Nil {
 @external(erlang, "websocket_ffi", "send_binary")
 fn send_binary_erlang(inner: Dynamic, data: BitArray) -> Nil
 
-/// Closes the WebSocket connection.
 @target(javascript)
+/// Closes the WebSocket connection.
 @external(javascript, "./websocket_ffi.mjs", "close")
 pub fn close(socket: WebSocket) -> Nil
 

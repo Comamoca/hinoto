@@ -142,14 +142,12 @@ pub fn upgrade_websocket(
   let js_response =
     do_upgrade_websocket(req, handler, initial_state, hinoto.context)
 
-  promise.resolve(
-    hinoto.Hinoto(
-      request: hinoto.request |> request.set_body(body.EmptyBody),
-      response: response.new(101)
-        |> response.set_body(WebSocketBody(js_response)),
-      context: hinoto.context,
-    )
-  )
+  promise.resolve(hinoto.Hinoto(
+    request: hinoto.request |> request.set_body(body.EmptyBody),
+    response: response.new(101)
+      |> response.set_body(WebSocketBody(js_response)),
+    context: hinoto.context,
+  ))
 }
 
 @target(javascript)
