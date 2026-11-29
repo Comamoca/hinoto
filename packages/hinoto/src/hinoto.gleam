@@ -6,7 +6,9 @@ import gleam/http/request.{type Request}
 import gleam/http/response.{type Response}
 
 @target(javascript)
-import gleam/javascript/promise.{type Promise, await as promise_await, resolve as promise_resolve}
+import gleam/javascript/promise.{
+  type Promise, await as promise_await, resolve as promise_resolve,
+}
 
 /// Common JavaScript request type used across all JavaScript runtimes
 /// (Node.js, Deno, Bun, Cloudflare Workers)
