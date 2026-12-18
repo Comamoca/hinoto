@@ -1,164 +1,112 @@
+//// Files generated for a Cloudflare Workers project.
+
 import filepath
-import gleam/int
-import gleam/io
-import gleam/result
-import gleam/string
-import gleam/string_tree
-import handles
-import handles/ctx
-import handles/error.{type RuntimeError}
-import hinoto/cli/prompt
-import simplifile
+import gleam/option.{type Option, None, Some}
+import gleam/time/calendar.{type Date}
+import gleam/time/timestamp
+import hinoto/cli/runtime.{type Runtime, JavaScript, Runtime}
+import hinoto/cli/scaffold.{type File, File}
 import snag
-import tom
 
-const project_config = "gleam.toml"
+pub const wrangler_file = "wrangler.toml"
 
-pub const wrangler_file_name = "wrangler.toml"
+/// Gleam copies `.js` files in `src/` next to the compiled modules, so this
+/// ends up at `build/dev/javascript/<name>/index.js`.
+pub const entry_file = "index.js"
 
-pub const workers_entry_file = "index.js"
+pub fn runtime(compatibility_date: Date) -> Runtime {
+  Runtime(
+    title: "Cloudflare Workers",
+    // wrangler runs the build, so `[javascript] runtime` is not needed.
+    target: JavaScript(runtime: None),
+    javascript_config: "",
+    files: files(_, compatibility_date),
+    dependencies: ["gleam_http", "gleam_javascript"],
+    next_steps: ["wrangler dev"],
+  )
+}
 
-const compatibility_date = "2023-09-22"
+/// All files `workers init` generates for the project `name`.
+pub fn files(name: String, compatibility_date: Date) -> List(File) {
+  [
+    File(wrangler_file, wrangler_toml(name, compatibility_date)),
+    File(filepath.join("src", entry_file), entry_point(name)),
+    File(filepath.join("src", name <> ".gleam"), main_module()),
+  ]
+}
 
-const wrangler_toml_template =
-  "
-name = \"{{name}}\"
-main = \"{{main}}\"
-compatibility_date = \"{{compatibility_date}}\"
+pub fn wrangler_toml(name: String, compatibility_date: Date) -> String {
+  let main =
+    "build/dev/javascript"
+    |> filepath.join(name)
+    |> filepath.join(entry_file)
+
+  "name = \"" <> name <> "\"
+main = \"" <> main <> "\"
+compatibility_date = \"" <> calendar.to_rfc3339_full_date(compatibility_date) <> "\"
 
 [build]
-command = \"gleam build --target javascript\"
+command = \"gleam build --target javascript --no-print-progress\"
 "
+}
 
-const entry_point =
-  "
-import * as hinoto from '../hinoto/hinoto.mjs';
-import { main } from './{{name}}.mjs';
+/// The Workers entry point. `main` returns the fetch handler built by
+/// `hinoto/runtime/workers.serve`.
+pub fn entry_point(name: String) -> String {
+  "import { main } from \"./" <> name <> ".mjs\";
+
+const handler = main();
 
 export default {
   async fetch(req, env, ctx) {
-    return await hinoto.handle_request(req, ctx, main);
+    return await handler(req, ctx);
   },
-};"
+};
+"
+}
 
-const minimul_hander =
-  "
-import hinoto.{type DefaultContext, type Hinoto}
+/// A minimal Hinoto application for Cloudflare Workers.
+pub fn main_module() -> String {
+  "import gleam/http/response
+import gleam/javascript/promise
+import hinoto
+import hinoto/body
+import hinoto/runtime/workers
 
-pub fn main(hinoto: Hinoto(DefaultContext)) -> Hinoto(DefaultContext) {
-  hinoto
+pub fn main() {
+  use hinoto <- workers.serve
+  use _req <- hinoto.handle(hinoto)
+
+  response.new(200)
+  |> response.set_body(body.StringBody(\"Hello from Hinoto!\"))
+  |> promise.resolve
 }
 "
-
-pub fn wrangler_toml_tempalte(name: String, main: String) {
-  io.println("❇️ Generate wrangler config...")
-  let assert Ok(template) =
-    handles.prepare(wrangler_toml_template |> string.trim_start)
-  let context =
-    ctx.Dict([
-      ctx.Prop("name", ctx.Str(name)),
-      ctx.Prop("main", ctx.Str(main)),
-      ctx.Prop("compatibility_date", ctx.Str(compatibility_date)),
-    ])
-
-  use toml_text <- result.try(handles.run(template, context, []))
-  Ok(string_tree.to_string(toml_text))
 }
 
-pub fn workers_entry_point(name: String) {
-  io.println("❇️ Generate entry point script...")
-  let assert Ok(template) = handles.prepare(entry_point |> string.trim_start)
-  let context = ctx.Dict([ctx.Prop("name", ctx.Str(name))])
-
-  use toml_text <- result.try(handles.run(template, context, []))
-  Ok(string_tree.to_string(toml_text))
-}
-
-pub fn minimum_handler() {
-  io.println("❇️ Generate entry point script...")
-  minimul_hander |> string.trim_start
-}
-
-pub fn generate_wrangler_config(project_name) {
-  let main =
-    filepath.join("build/dev/javascript", project_name)
-    |> filepath.join(workers_entry_file)
-
-  wrangler_toml_tempalte(project_name, main)
-  |> snag.map_error(describe_handles_error)
-}
-
-pub fn generate_entry_point(project_name) {
-  workers_entry_point(project_name)
-  |> snag.map_error(describe_handles_error)
-}
-
-pub fn load_project_config() {
-  io.println("⏳ Loading gleam.toml..")
-  use pwd <- result.try(
-    simplifile.current_directory() |> snag.map_error(simplifile.describe_error),
-  )
-  let toml_path = filepath.join(pwd, project_config)
-  use toml_text <- result.try(
-    simplifile.read(toml_path) |> snag.map_error(simplifile.describe_error),
-  )
-  tom.parse(toml_text) |> snag.map_error(describe_tom_parse_error)
-}
-
-pub fn get_project_name() {
-  use config <- result.try(load_project_config())
-  use project_name <- result.try(
-    tom.get_string(config, ["name"])
-    |> snag.map_error(describe_tom_get_error),
-  )
-
-  Ok(project_name)
-}
-
-pub fn overwrite_main_program(project_name, main_path) {
-  let result =
-    prompt.confirm(
-      [
-        "Do you want to overwrite "
-        <> project_name
-        <> ".gleam with a minimal server example?",
-      ]
-      |> string.concat,
-    )
-
-  case result {
-    True -> {
-      let assert Ok(Nil) = simplifile.write(main_path, minimum_handler())
-      io.println("📝 Writing entry main program...")
-    }
-    False -> io.println("❌ Cancel to writing entry program...")
+/// The compatibility date to write: `given` if set, otherwise today in UTC.
+///
+/// Cloudflare recommends the current date for new projects. UTC keeps it
+/// from running ahead of the date the Workers runtime knows about.
+pub fn compatibility_date(given: Option(String)) -> snag.Result(Date) {
+  case given {
+    Some(text) -> parse_compatibility_date(text)
+    None -> Ok(today_utc())
   }
 }
 
-pub fn describe_tom_parse_error(err: tom.ParseError) -> String {
-  case err {
-    tom.Unexpected(_, expected:) -> expected
-    tom.KeyAlreadyInUse(_) -> "Key is already in use."
+pub fn parse_compatibility_date(text: String) -> snag.Result(Date) {
+  case calendar.parse_rfc3339_full_date(text) {
+    Ok(date) -> Ok(date)
+    Error(Nil) ->
+      snag.error(
+        "Invalid compatibility date `" <> text <> "`, expected YYYY-MM-DD",
+      )
   }
 }
 
-pub fn describe_tom_get_error(err) {
-  case err {
-    tom.NotFound(_) -> "Value is not found."
-    tom.WrongType(_, _, _) -> "Value is wrong type."
-  }
-}
-
-pub fn describe_handles_error(err: RuntimeError) {
-  case err {
-    error.UnexpectedType(_, _, got:, expected:) ->
-      "expect: " <> string.concat(expected) <> "\ngot: " <> got
-    error.UnknownPartial(index:, id:) ->
-      "Unknown partial" <> int.to_string(index) <> "at: " <> id
-    error.UnknownProperty(index:, path:) ->
-      "Unknown property"
-      <> int.to_string(index)
-      <> "at: "
-      <> string.concat(path)
-  }
+fn today_utc() -> Date {
+  let #(date, _time) =
+    timestamp.system_time() |> timestamp.to_calendar(calendar.utc_offset)
+  date
 }

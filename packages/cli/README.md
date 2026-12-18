@@ -29,12 +29,37 @@ hinoto_cli = { path = "../hinoto/packages/cli" }
 
 ```sh
 gleam deps download
-# Setup project for CloudFlare workers
-gleam run -m hinoto/cli -- workers init
-
-# Preview
-wrangler dev
+# Set up the project for a runtime
+gleam run -m hinoto/cli -- <runtime> init
 ```
+
+| Runtime | Command | Generates | Then run |
+|---|---|---|---|
+| Cloudflare Workers | `workers init` | `wrangler.toml`, `src/index.js`, `src/<project>.gleam` | `wrangler dev` |
+| Deno | `deno init` | `src/<project>.gleam` | `gleam run` |
+| Bun | `bun init` | `src/<project>.gleam` | `gleam run` |
+| Node.js | `node init` | `src/<project>.gleam` | `npm install @hono/node-server ws`, `gleam run` |
+| Mist (Erlang) | `mist init` | `src/<project>.gleam` | `gleam run` |
+
+Each command also updates `gleam.toml` when needed: it sets
+`target = "javascript"` for the JavaScript runtimes and adds
+`[javascript] runtime = "..."` for Deno, Bun and Node.js. Settings that
+conflict with the runtime are never rewritten; the command prints what to
+change instead. Missing Gleam dependencies are printed as a `gleam add`
+command.
+
+Existing files are only changed after confirmation; pass `--yes` to change
+them without asking (for example in CI).
+
+`compatibility_date` in `wrangler.toml` defaults to today (UTC). Use
+`workers init --compatibility-date=YYYY-MM-DD` to pin another date.
+
+Run `gleam run -m hinoto/cli -- --help` to list all commands. The CLI runs on
+both the Erlang and JavaScript targets.
+
+> [!IMPORTANT]
+> Gleam 1.19.0 or later is required. Older compilers generate invalid
+> JavaScript for the `glint` dependency.
 
 ## ⛏️   Development
 
@@ -43,6 +68,9 @@ Run the commands below in `packages/cli`.
 ```sh
 gleam check
 gleam test
+gleam test --target erlang
+# Review changed snapshots of the generated files
+gleam run -m birdie
 ```
 
 ## 📜 License
@@ -54,13 +82,11 @@ MIT
 - [argv](https://hexdocs.pm/argv)
 - [filepath](https://hexdocs.pm/filepath)
 - [snag](https://hexdocs.pm/snag)
-- [handles](https://hexdocs.pm/handles)
 - [gleam_community_ansi](https://hexdocs.pm/gleam_community_ansi)
-- [clip](https://hexdocs.pm/clip)
+- [glint](https://hexdocs.pm/glint)
 - [simplifile](https://hexdocs.pm/simplifile)
 - [tom](https://hexdocs.pm/tom)
 - [gleam_stdlib](https://hexdocs.pm/gleam_stdlib)
-- [shellout](https://hexdocs.pm/shellout)
 
 ## 👏 Affected projects
 
