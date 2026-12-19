@@ -1,47 +1,104 @@
 import argv
-import clip.{type Command}
-import clip/help
 import gleam/io
+import gleam/option
+import gleam/result
+import glint
 import hinoto/cli/command
-
-type Args {
-  Init
-}
+import hinoto/cli/prompt
+import hinoto/cli/runtime.{type Runtime}
+import hinoto/cli/servers
+import hinoto/cli/workers
+import snag
 
 pub fn main() -> Nil {
-  let result =
-    command()
-    |> clip.help(help.simple("subcommand", "Run a subcommand"))
-    |> clip.run(argv.load().arguments)
+  app()
+  |> glint.run_and_handle(argv.load().arguments, report)
+}
 
+fn app() -> glint.Glint(snag.Result(Nil)) {
+  glint.new()
+  |> glint.with_name("hinoto/cli")
+  |> glint.pretty_help(glint.default_pretty_help())
+  |> glint.global_help("Setup tools for Hinoto.")
+  |> glint.path_help(at: ["workers"], put: "Commands for Cloudflare Workers.")
+  |> glint.add(at: ["workers", "init"], do: workers_init())
+  |> add_server("deno", servers.deno())
+  |> add_server("bun", servers.bun())
+  |> add_server("node", servers.node())
+  |> add_server("mist", servers.mist())
+}
+
+fn add_server(
+  glint: glint.Glint(snag.Result(Nil)),
+  name: String,
+  runtime: Runtime,
+) -> glint.Glint(snag.Result(Nil)) {
+  glint
+  |> glint.path_help(at: [name], put: "Commands for " <> runtime.title <> ".")
+  |> glint.add(at: [name, "init"], do: server_init(runtime))
+}
+
+fn workers_init() -> glint.Command(snag.Result(Nil)) {
+  use <- glint.command_help(
+    "Generate wrangler.toml, an entry point and a minimal application for Cloudflare Workers.",
+  )
+  use <- glint.unnamed_args(glint.EqArgs(0))
+  use yes <- glint.flag(yes_flag())
+  use compatibility_date <- glint.flag(compatibility_date_flag())
+  use _, _, flags <- glint.command()
+  use compatibility_date <- result.try(
+    compatibility_date(flags)
+    |> option.from_result
+    |> workers.compatibility_date,
+  )
+  run_init(workers.runtime(compatibility_date), yes(flags))
+}
+
+fn server_init(runtime: Runtime) -> glint.Command(snag.Result(Nil)) {
+  use <- glint.command_help(
+    "Generate a minimal application for "
+    <> runtime.title
+    <> " and configure gleam.toml.",
+  )
+  use <- glint.unnamed_args(glint.EqArgs(0))
+  use yes <- glint.flag(yes_flag())
+  use _, _, flags <- glint.command()
+  run_init(runtime, yes(flags))
+}
+
+fn run_init(runtime: Runtime, yes: snag.Result(Bool)) -> snag.Result(Nil) {
+  let assert Ok(yes) = yes as "--yes has a default value"
+  let confirm = case yes {
+    True -> fn(_question) { True }
+    False -> prompt.confirm
+  }
+  command.init(".", runtime, confirm)
+  |> result.replace(Nil)
+}
+
+fn compatibility_date_flag() -> glint.Flag(String) {
+  glint.string_flag("compatibility-date")
+  |> glint.flag_help(
+    "compatibility_date for wrangler.toml in YYYY-MM-DD. Defaults to today (UTC).",
+  )
+}
+
+fn yes_flag() -> glint.Flag(Bool) {
+  glint.bool_flag("yes")
+  |> glint.flag_default(False)
+  |> glint.flag_help("Change existing files without asking.")
+}
+
+fn report(result: snag.Result(Nil)) -> Nil {
   case result {
-    Error(e) -> io.println_error(e)
-    Ok(args) -> runner(args)
+    Ok(Nil) -> Nil
+    Error(err) -> {
+      io.println_error(snag.pretty_print(err))
+      exit(1)
+    }
   }
 }
 
-fn workers_command() -> Command(Args) {
-  clip.subcommands([
-    #("init", workers_init()),
-  ])
-  |> clip.help(help.simple("subcommand workers", "Run workers"))
-}
-
-fn workers_init() {
-  clip.return(Init)
-  |> clip.help(help.simple("subcommand workers init", "Run init"))
-}
-
-fn command() -> Command(Args) {
-  clip.subcommands([
-    #("workers", workers_command()),
-  ])
-}
-
-fn runner(args: Args) {
-  let assert Ok(Nil) = case args {
-    Init -> command.workers_init()
-  }
-
-  Nil
-}
+@external(erlang, "erlang", "halt")
+@external(javascript, "node:process", "exit")
+fn exit(code: Int) -> Nil

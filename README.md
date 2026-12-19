@@ -183,7 +183,7 @@ This repository is a monorepo. Each package lives under `packages/`.
 | Package | Path | Description |
 | --- | --- | --- |
 | `hinoto` | [`packages/hinoto`](./packages/hinoto) | The framework itself |
-| `hinoto_cli` | [`packages/cli`](./packages/cli) | Setup tools (`gleam run -m hinoto/cli`) |
+| `hinoto_cli` | [`packages/cli`](./packages/cli) | Setup tools (`gleam run -m hinoto/cli -- <runtime> init`) |
 
 Add the dependency to your `gleam.toml`:
 

@@ -1,0 +1,24 @@
+---
+version: 2.0.3
+title: deno main module
+file: ./test/hinoto/cli/servers_test.gleam
+test_name: deno_main_test
+---
+import gleam/http/response
+import gleam/javascript/promise
+import gleam/option.{None}
+import hinoto
+import hinoto/body
+import hinoto/runtime/deno
+
+pub fn main() {
+  deno.handler(fn(hinoto) {
+    use _req <- hinoto.handle(hinoto)
+
+    response.new(200)
+    |> response.set_body(body.StringBody("Hello from Hinoto!"))
+    |> promise.resolve
+  })
+  |> deno.start_server(None, None)
+}
+
