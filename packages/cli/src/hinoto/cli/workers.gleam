@@ -20,7 +20,8 @@ pub const workers_entry_file = "index.js"
 
 const compatibility_date = "2023-09-22"
 
-const wrangler_toml_template = "
+const wrangler_toml_template =
+  "
 name = \"{{name}}\"
 main = \"{{main}}\"
 compatibility_date = \"{{compatibility_date}}\"
@@ -29,7 +30,8 @@ compatibility_date = \"{{compatibility_date}}\"
 command = \"gleam build --target javascript\"
 "
 
-const entry_point = "
+const entry_point =
+  "
 import * as hinoto from '../hinoto/hinoto.mjs';
 import { main } from './{{name}}.mjs';
 
@@ -39,7 +41,8 @@ export default {
   },
 };"
 
-const minimul_hander = "
+const minimul_hander =
+  "
 import hinoto.{type DefaultContext, type Hinoto}
 
 pub fn main(hinoto: Hinoto(DefaultContext)) -> Hinoto(DefaultContext) {
