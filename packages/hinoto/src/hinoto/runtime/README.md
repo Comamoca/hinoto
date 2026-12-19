@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://emoji2svg.deno.dev/api/🔥" alt="fire" height="100">
+<img src="https://emoji2svg.comamoca.dev/api/🔥" alt="fire" height="100">
 
 # hinoto/runtime
 
