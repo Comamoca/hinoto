@@ -77,7 +77,9 @@ pub type HinotoMist(context) {
 ///
 /// ## Returns
 /// A Response(ResponseData) that Mist can send to the client
-fn convert_response(hinoto_response: Response(String)) -> Response(ResponseData) {
+fn convert_response(
+  hinoto_response: Response(String),
+) -> Response(ResponseData) {
   let body_data =
     hinoto_response.body
     |> bytes_tree.from_string
