@@ -171,10 +171,28 @@ HTTPステータスコード定数の正確性をテストします。
 gleam test
 ```
 
+## プロパティベーステスト
+
+[metamon](https://hexdocs.pm/metamon/) を使ったプロパティテストは `*_property_test.gleam` に置きます。`gleam test` で他のテストと一緒に実行されます。
+
+| ファイル | 対象 | ターゲット |
+| --- | --- | --- |
+| `test/hinoto/hinoto_property_test.gleam` | `set_request` / `set_response` / `set_context` / `handle` | 両方 |
+| `test/hinoto/body_property_test.gleam` | `read_text` / `read_bits` / `read_json` | JavaScript |
+| `test/hinoto/runtime/conversion_property_test.gleam` | Workers / Deno / Bun のリクエスト・レスポンス変換 | JavaScript |
+| `test/hinoto/runtime/mist_property_test.gleam` | Mist のレスポンス変換 | Erlang |
+
+- 共通のジェネレータは `test/support/generators.gleam` にあります。
+- 同期的なプロパティには `metamon.forall` を使います。失敗した入力は自動で縮小されます。
+- Promise を返すプロパティには `support/js.forall_async` を使います。metamon は Promise を待たないため、`metamon.forall` に渡すと失敗を見逃します。`forall_async` は入力を縮小しません。失敗時に表示される seed を `forall_async_seeded` に渡すと、同じ入力で再実行できます。
+- `METAMON_RUNS_MULTIPLIER=10 gleam test` で `metamon.forall` の試行回数を10倍にできます。`forall_async` は常に100回です。
+- `hinoto/runtime/node` は npm パッケージ（`@hono/node-server` と `ws`）が必要なため、対象に含めていません。
+
 ## 依存関係
 
 - `gleeunit`: Gleamの公式テストフレームワーク
 - `gleeunit/should`: アサーション関数
+- `metamon`: プロパティベーステスト
 - `gleam/javascript/promise`: 非同期処理テスト用
 - `gleam/dict`: 環境変数辞書テスト用
 - `conversation`: HTTP型定義
@@ -232,5 +250,4 @@ gleam test
 
 ### 低優先度
 7. **パフォーマンステスト**: 大量リクエスト処理のベンチマーク
-8. **プロパティベーステスト**: ランダム入力によるテスト
-9. **エンドツーエンドテスト**: 実際のHTTPリクエスト処理テスト
+8. **エンドツーエンドテスト**: 実際のHTTPリクエスト処理テスト
