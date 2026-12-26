@@ -83,7 +83,7 @@ fn convert_response(hinoto_response: Response(String)) -> Response(ResponseData)
     |> bytes_tree.from_string
     |> mist.Bytes
 
-  response.new(hinoto_response.status)
+  hinoto_response
   |> response.set_body(body_data)
 }
 
