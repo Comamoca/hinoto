@@ -1,0 +1,21 @@
+---
+version: 2.0.3
+title: workers main module
+file: ./test/hinoto/cli/workers_test.gleam
+test_name: main_module_test
+---
+import gleam/http/response
+import gleam/javascript/promise
+import hinoto
+import hinoto/body
+import hinoto/runtime/workers
+
+pub fn main() {
+  use hinoto <- workers.serve
+  use _req <- hinoto.handle(hinoto)
+
+  response.new(200)
+  |> response.set_body(body.StringBody("Hello from Hinoto!"))
+  |> promise.resolve
+}
+

@@ -1,0 +1,16 @@
+---
+version: 2.0.3
+title: workers entry point
+file: ./test/hinoto/cli/workers_test.gleam
+test_name: entry_point_test
+---
+import { main } from "./my_app.mjs";
+
+const handler = main();
+
+export default {
+  async fetch(req, env, ctx) {
+    return await handler(req, ctx);
+  },
+};
+

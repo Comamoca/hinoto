@@ -249,7 +249,9 @@ fn websocket_app(
 @target(erlang)
 /// Runs a test with and without compression. Mist only checks which process
 /// writes when the frames are compressed.
-fn with_websocket(run: fn(Client, WebSocket, Subject(Event), Int) -> Nil) -> Nil {
+fn with_websocket(
+  run: fn(Client, WebSocket, Subject(Event), Int) -> Nil,
+) -> Nil {
   use deflate <- list.each([False, True])
   let events = process.new_subject()
   let port = start(websocket_app(events))

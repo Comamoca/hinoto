@@ -1,0 +1,13 @@
+---
+version: 2.0.3
+title: workers wrangler.toml
+file: ./test/hinoto/cli/workers_test.gleam
+test_name: wrangler_toml_test
+---
+name = "my_app"
+main = "build/dev/javascript/my_app/index.js"
+compatibility_date = "2026-12-01"
+
+[build]
+command = "gleam build --target javascript --no-print-progress"
+
