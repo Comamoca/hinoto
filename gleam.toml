@@ -1,0 +1,14 @@
+# Config-only manifest that anchors the trellis workspace.
+# This repository root is not a Gleam package itself.
+
+[tools.trellis]
+members = ["packages/*", "example/*"]
+
+[tools.trellis.exclude]
+# Examples are not published and do not depend on glinter.
+lint = ["example/*"]
+"@release" = ["example/*"]
+
+[tools.trellis.tasks.lint]
+command = "gleam run -m glinter"
+needs_deps = true

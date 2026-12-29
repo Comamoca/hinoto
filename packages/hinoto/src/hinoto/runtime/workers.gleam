@@ -118,6 +118,7 @@ pub fn upgrade_websocket(
 ) -> Promise(Hinoto(WorkersContext, Body)) {
   let req = case hinoto.request.body {
     RequestBody(req) -> req
+    // nolint: avoid_panic -- invariant: the runtime always supplies RequestBody
     _ -> panic as "Workers request body must be RequestBody"
   }
 
