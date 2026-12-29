@@ -1,0 +1,1 @@
+# hinoto_cli changelog

@@ -46,6 +46,20 @@
             gleam = pkgs.gleam.bin.latest;
           };
 
+          trellis = pkgs.rustPlatform.buildRustPackage rec {
+            pname = "trellis-gleam";
+            version = "1.6.1";
+            src = pkgs.fetchFromGitHub {
+              owner = "tylerbutler";
+              repo = "trellis";
+              rev = "v${version}";
+              hash = "sha256-XFS1EBvUB343aOAr3siPVSZNFsh46iYZ2HicqI5MWrE=";
+            };
+            cargoLock.lockFile = "${src}/Cargo.lock";
+            doCheck = false;
+            meta.mainProgram = "trellis";
+          };
+
           erlangPackages = with pkgs.beamMinimal28Packages; [
             erlang
             rebar3
@@ -124,6 +138,7 @@
 
                 wrangler
                 mise
+                trellis
               ]
               ++ erlangPackages
               ++ gleamPackages
@@ -132,12 +147,14 @@
 
           devShells.ci = pkgs.mkShell {
             packages =
-              erlangPackages
+              [ trellis ]
+              ++ erlangPackages
               ++ gleamPackages
               ++ javaScriptPackages;
           };
 
           packages.default = app;
+          packages.trellis = trellis;
         };
     };
 }

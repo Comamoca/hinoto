@@ -28,9 +28,18 @@ gleam_erlang = ">= 1.3.0 and < 2.0.0"
 
 [dev-dependencies]
 gleeunit = ">= 1.0.0 and < 2.0.0"
+glinter = ">= 2.19.2 and < 3.0.0"
 metamon = ">= 0.23.0 and < 1.0.0"
 
 [javascript.deno]
 allow_read = true
 # metamon reads this variable to scale the number of runs.
 allow_env = ["METAMON_RUNS_MULTIPLIER"]
+
+[tools.glinter]
+# Public API of a library and FFI entry points are not referenced internally.
+[tools.glinter.rules]
+unused_exports = "off"
+
+[tools.glinter.ignore]
+"test/**/*.gleam" = ["assert_ok_pattern", "short_variable_name", "missing_type_annotation", "label_possible", "missing_labels", "unqualified_import"]

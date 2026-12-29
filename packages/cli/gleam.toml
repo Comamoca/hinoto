@@ -25,3 +25,10 @@ gleam_time = ">= 1.12.0 and < 2.0.0"
 gleeunit = ">= 1.0.0 and < 2.0.0"
 birdie = ">= 2.0.3 and < 3.0.0"
 temporary = ">= 1.0.0 and < 2.0.0"
+glinter = ">= 2.19.2 and < 3.0.0"
+
+[tools.glinter]
+include = ["src/"]
+
+[tools.glinter.rules]
+unused_exports = "off"

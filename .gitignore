@@ -10,3 +10,6 @@ node_modules/
 .devenv
 .direnv
 /.agent-shell/
+
+# Nix build result
+/result
