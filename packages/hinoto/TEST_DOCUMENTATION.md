@@ -188,6 +188,10 @@ gleam test
 - `METAMON_RUNS_MULTIPLIER=10 gleam test` で `metamon.forall` の試行回数を10倍にできます。`forall_async` は常に100回です。
 - `hinoto/runtime/node` は npm パッケージ（`@hono/node-server` と `ws`）が必要なため、対象に含めていません。
 
+## Mist の実サーバーテスト
+
+`test/hinoto/runtime/mist_server_test.gleam` は Mist のサーバーを空きポートで起動し、TCP で HTTP と WebSocket をやり取りします（Erlang のみ）。WebSocket のテストは圧縮あり・なしの両方で実行します。
+
 ## 依存関係
 
 - `gleeunit`: Gleamの公式テストフレームワーク
