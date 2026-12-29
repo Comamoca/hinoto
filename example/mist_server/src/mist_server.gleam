@@ -1,26 +1,27 @@
-import gleam/bytes_tree
 import gleam/http/request
-import gleam/http/response
+import gleam/http/response.{type Response}
 import gleam/option.{None}
-import gleam/string
+import hinoto.{type Hinoto}
+import hinoto/body.{type Body, StringBody}
 import hinoto/runtime/mist as hinoto_mist
 import hinoto/websocket
-import mist
 
 pub fn main() {
-  hinoto_mist.start_server(handler, None, None)
+  hinoto_mist.app_handler(handler)
+  |> hinoto_mist.start_server(None, None)
 }
 
-pub fn handler(
-  req: request.Request(mist.Connection),
-) -> response.Response(mist.ResponseData) {
-  case request.path_segments(req) {
-    [] -> create_response(200, "<h1>Hello, Hinoto with Mist!</h1>")
-    ["ws"] ->
-      hinoto_mist.upgrade_websocket(req, ws_handler(), Nil)
-    ["greet", name] ->
-      create_response(200, string.concat(["Hello! ", name, "!"]))
-    _ -> create_response(404, "<h1>Not Found</h1>")
+pub fn handler(ctx: Hinoto(Nil, Body)) -> Hinoto(Nil, Body) {
+  case request.path_segments(ctx.request) {
+    ["ws"] -> hinoto_mist.app_upgrade_websocket(ctx, ws_handler(), Nil)
+    segments -> {
+      use _req <- hinoto.handle(ctx)
+      case segments {
+        [] -> create_response(200, "<h1>Hello, Hinoto with Mist!</h1>")
+        ["greet", name] -> create_response(200, "Hello! " <> name <> "!")
+        _ -> create_response(404, "<h1>Not Found</h1>")
+      }
+    }
   }
 }
 
@@ -38,11 +39,8 @@ fn ws_handler() -> websocket.SyncWebSocketHandler(Nil, Nil) {
   )
 }
 
-pub fn create_response(
-  status: Int,
-  html: String,
-) -> response.Response(mist.ResponseData) {
+pub fn create_response(status: Int, html: String) -> Response(Body) {
   response.new(status)
-  |> response.set_body(mist.Bytes(bytes_tree.from_string(html)))
+  |> response.set_body(StringBody(html))
   |> response.set_header("content-type", "text/html")
 }
