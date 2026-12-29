@@ -153,3 +153,19 @@ export async function readJson(body) {
     )
   );
 }
+
+/**
+ * Returns the bytes of a BitArray as a Uint8Array.
+ *
+ * A BitArray may be a view that starts in the middle of a byte. Its raw buffer
+ * is then shifted, so the bytes have to be read one at a time.
+ *
+ * @param {BitArray} bits - A BitArray holding a whole number of bytes
+ * @returns {Uint8Array} The bytes of the BitArray
+ */
+export function toUint8Array(bits) {
+  if (!bits.bitOffset || bits.bitSize % 8 !== 0) {
+    return bits.buffer;
+  }
+  return Uint8Array.from({ length: bits.byteSize }, (_, i) => bits.byteAt(i));
+}

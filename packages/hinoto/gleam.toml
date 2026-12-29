@@ -23,11 +23,14 @@ pages = [
 gleam_stdlib = ">= 0.44.0 and < 2.0.0"
 gleam_javascript = ">= 1.0.0 and < 2.0.0"
 gleam_http = ">= 4.1.1 and < 5.0.0"
-mist = ">= 5.0.0 and < 7.0.0"
+mist = ">= 6.0.2 and < 7.0.0"
 gleam_erlang = ">= 1.3.0 and < 2.0.0"
 
 [dev-dependencies]
 gleeunit = ">= 1.0.0 and < 2.0.0"
+metamon = ">= 0.23.0 and < 1.0.0"
 
 [javascript.deno]
 allow_read = true
+# metamon reads this variable to scale the number of runs.
+allow_env = ["METAMON_RUNS_MULTIPLIER"]

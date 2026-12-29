@@ -145,36 +145,32 @@ pub fn handler(req) {
 
 ### Mist (Erlang)
 
-Erlang uses synchronous handlers and `Request(Connection)` for streaming body support:
+Handlers have the same shape as on JavaScript, but without promises:
 
 ```gleam
-import gleam/bytes_tree
 import gleam/http/request
 import gleam/http/response
 import gleam/option.{None}
-import gleam/string
+import hinoto
+import hinoto/body.{StringBody}
 import hinoto/runtime/mist as hinoto_mist
-import mist
 
 pub fn main() {
-  hinoto_mist.start_server(handler, None, None)
-}
-
-pub fn handler(
-  req: request.Request(mist.Connection),
-) -> response.Response(mist.ResponseData) {
-  case request.path_segments(req) {
-    [] ->
-      response.new(200)
-      |> response.set_body(mist.Bytes(bytes_tree.from_string("<h1>Hello from Mist!</h1>")))
-      |> response.set_header("content-type", "text/html")
-    _ ->
-      response.new(404)
-      |> response.set_body(mist.Bytes(bytes_tree.from_string("<h1>Not Found</h1>")))
-      |> response.set_header("content-type", "text/html")
-  }
+  hinoto_mist.app_handler(fn(ctx) {
+    use req <- hinoto.handle(ctx)
+    case request.path_segments(req) {
+      [] -> response.new(200) |> response.set_body(StringBody("<h1>Hello from Mist!</h1>"))
+      _ -> response.new(404) |> response.set_body(StringBody("<h1>Not Found</h1>"))
+    }
+    |> response.set_header("content-type", "text/html")
+  })
+  |> hinoto_mist.start_server(None, None)
 }
 ```
+
+- `from_mist_response` and `to_mist_request` give access to Mist's own files, chunked responses, server-sent events and streaming request bodies.
+- `builder` returns the Mist builder, for supervision, TLS, IPv6 or handling a start failure.
+- `start_server` also accepts a plain Mist handler, `fn(Request(Connection)) -> Response(ResponseData)`.
 
 ## ⬇️ Install
 
@@ -204,7 +200,7 @@ wrangler dev
 
 ## 🕸️ WebSocket Support
 
-All runtimes support server-side WebSockets through `hinoto/websocket`. JavaScript runtimes share the same `upgrade_websocket` signature; Mist uses a synchronous variant.
+All runtimes support server-side WebSockets through `hinoto/websocket`. JavaScript runtimes share the same `upgrade_websocket` signature. Mist uses `app_upgrade_websocket`, a synchronous variant.
 
 ```gleam
 // JavaScript runtimes (Deno, Bun, Node.js, Workers)
@@ -213,7 +209,18 @@ pub fn upgrade_websocket(
   handler: WebSocketHandler(state, ctx),
   initial_state: state,
 ) -> Promise(Hinoto(ctx, Body))
+
+// Mist (Erlang)
+pub fn app_upgrade_websocket(
+  hinoto: Hinoto(ctx, Body),
+  handler: SyncWebSocketHandler(state, ctx),
+  initial_state: state,
+) -> Hinoto(ctx, Body)
 ```
+
+To share one handler between Erlang and JavaScript, write it with `websocket.sync_handler` and pass it through `websocket.from_sync` on JavaScript.
+
+`send_text`, `send_binary` and `close` may be called from any Erlang process, so a socket can be kept in a registry and used for broadcasts.
 
 | Runtime | Context type (`ctx`) | Handler type |
 |---------|---------------------|--------------|
@@ -231,7 +238,8 @@ Each runtime uses a body type suited to its environment:
 
 | Runtime | Body type | Description |
 |---------|-----------|-------------|
-| **Mist (Erlang)** | `Connection` | Streaming body for large uploads and chunked data |
+| **Mist (Erlang)**, `app_handler` | `Body` | Lazy-reading body. The `read_*` functions return a `Result` and accept up to 8 MiB (`body.read_bits_up_to` takes another limit) |
+| **Mist (Erlang)**, plain Mist handler | `Connection` | Streaming body for large uploads and chunked data |
 | **Node.js / Deno / Bun / Workers** | `Body` | Lazy-reading body (`body.read_text()`, `body.read_json()`, etc.) |
 
 ## ⛏️ Development

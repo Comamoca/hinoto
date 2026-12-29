@@ -1,5 +1,6 @@
 import { List, Ok } from "../../../prelude.mjs";
 import { Some, None } from "../../../gleam_stdlib/gleam/option.mjs";
+import { Request as GleamRequest } from "../../../gleam_http/gleam/http/request.mjs";
 import {
   parse_method,
   Get,
@@ -12,6 +13,8 @@ import {
   Trace,
   Connect,
   Other,
+  Http,
+  Https,
 } from "../../../gleam_http/gleam/http.mjs";
 import {
   WebSocketBody,
@@ -27,6 +30,7 @@ import {
   RequestBody,
   EmptyBody
 } from "../body.mjs";
+import { toUint8Array } from "../body_ffi.mjs";
 import { Text, Binary, Close, Ping, Pong } from "../websocket.mjs";
 
 /**
@@ -46,19 +50,19 @@ export async function toGleamRequest(req) {
   // Optimization: Use spread operator for more efficient header conversion
   const headers = List.fromArray([...req.headers]);
 
-  return {
-    method: (() => {
-      const result = parse_method(req.method.toUpperCase());
-      return result instanceof Ok ? result[0] : new Other(req.method.toUpperCase());
-    })(),
-    headers: headers,
-    body: body,
-    scheme: url.protocol.replace(':', ''),
-    host: url.hostname,
-    port: url.port ? parseInt(url.port) : (url.protocol === 'https:' ? 443 : 80),
-    path: url.pathname,
-    query: url.search ? new Some(url.search.substring(1)) : new None(),
-  };
+  const method = parse_method(req.method.toUpperCase());
+  const isHttps = url.protocol === 'https:';
+
+  return new GleamRequest(
+    method instanceof Ok ? method[0] : new Other(req.method.toUpperCase()),
+    headers,
+    body,
+    isHttps ? new Https() : new Http(),
+    url.hostname,
+    new Some(url.port ? parseInt(url.port) : (isHttps ? 443 : 80)),
+    url.pathname,
+    url.search ? new Some(url.search.substring(1)) : new None(),
+  );
 }
 
 /**
@@ -71,7 +75,7 @@ function convertBodyToJS(body) {
     return body[0];
   }
   if (body instanceof BitArrayBody) {
-    return body[0].buffer;
+    return toUint8Array(body[0]);
   }
   if (body instanceof BlobBody) {
     return body[0];
@@ -117,7 +121,8 @@ export function toBunResponse(resp) {
   if (resp.headers && resp.headers.toArray) {
     const headersList = resp.headers.toArray();
     for (const [key, value] of headersList) {
-      headers.set(key, value);
+      // append, not set: a name such as set-cookie may appear more than once.
+      headers.append(key, value);
     }
   }
 

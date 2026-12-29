@@ -8,13 +8,13 @@ This is a sample HTTP server using Hinoto with the Mist runtime on Erlang.
 - **Mist HTTP Server**: Fast and efficient HTTP server for Erlang
 - **Routing**: Demonstrates simple routing with multiple endpoints
 - **Synchronous Handlers**: Uses Erlang's synchronous model (no Promises needed)
-- **Streaming Body Support**: Uses `Request(Connection)` for efficient handling of large uploads
+- **WebSocket**: Echoes text messages
 
 ## Endpoints
 
-- `GET /` - Home page with navigation
-- `GET /about` - About page
-- `GET /api/hello` - JSON API endpoint
+- `GET /` - Home page
+- `GET /greet/:name` - Greeting
+- `GET /ws` - WebSocket echo
 - Any other path - 404 Not Found
 
 ## Running the Server
@@ -41,55 +41,18 @@ gleam test --target erlang
 
 # Make requests
 curl http://localhost:3000
-curl http://localhost:3000/about
-curl http://localhost:3000/api/hello
+curl http://localhost:3000/greet/lucy
 ```
 
 ## Code Structure
 
-The server uses Hinoto's Mist runtime module (`hinoto/runtime/mist`) which provides:
+The server uses Hinoto's Mist runtime module (`hinoto/runtime/mist`):
 
-- `mist.start_server()` - Starts the HTTP server
-- `mist.handler()` - Converts Hinoto handlers to Mist handlers
-- Automatic request/response conversion
+- `app_handler()` turns a Hinoto handler into a Mist handler
+- `app_upgrade_websocket()` upgrades a request to a WebSocket
+- `start_server()` starts the HTTP server
 
-## Request Body Types
-
-Mist uses `Request(Connection)` instead of `Request(String)` to support streaming request bodies:
-
-```gleam
-import mist.{type Connection}
-
-// Mist handler (Erlang)
-fn handler(req: Request(Connection)) -> Response(String) {
-  response.new(200)
-  |> response.set_body("Hello!")
-}
-```
-
-**Why `Connection`?**
-- Supports streaming large file uploads efficiently
-- Enables chunked request processing
-- Native to Mist's HTTP server implementation
-
-## Comparison with JavaScript
-
-Unlike JavaScript runtimes (Node.js, Deno, Bun) which use Promise-based async handlers, the Erlang target uses synchronous handlers:
-
-```gleam
-// Erlang with Mist (synchronous, streaming body)
-fn handler(req: Request(Connection)) -> Response(String) {
-  response.new(200)
-  |> response.set_body("Hello!")
-}
-
-// JavaScript (Promise-based, string body)
-fn handler(req: Request(String)) -> Promise(Response(String)) {
-  promise.resolve(
-    response.new(200)
-    |> response.set_body("Hello!")
-  )
-}
-```
-
-This is because Erlang's concurrency model uses lightweight processes instead of async/await.
+Handlers have the same shape as on JavaScript, but return their result directly
+instead of a `Promise`. Read the request body with `body.read_text`,
+`body.read_bits` or `body.read_json`. To stream a large upload, get Mist's own
+request with `to_mist_request`.
