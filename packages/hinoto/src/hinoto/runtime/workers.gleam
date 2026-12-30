@@ -20,8 +20,25 @@ import hinoto/body.{type Body, RequestBody, WebSocketBody}
 import hinoto/websocket.{type WebSocketHandler}
 
 @target(javascript)
-/// Type representing Cloudflare Workers execution context
-pub type WorkersContext
+/// The `env` object Cloudflare Workers passes to the fetch handler.
+///
+/// It holds the bindings, variables and secrets configured for the Worker.
+pub type Env
+
+@target(javascript)
+/// The `ctx` object Cloudflare Workers passes to the fetch handler.
+pub type ExecutionContext
+
+@target(javascript)
+/// The context of a Hinoto instance on Cloudflare Workers.
+pub type WorkersContext {
+  WorkersContext(
+    /// Bindings, variables and secrets
+    env: Env,
+    /// Execution context of the current request
+    execution: ExecutionContext,
+  )
+}
 
 @target(javascript)
 /// Converts a Cloudflare Workers request to a Gleam HTTP request
@@ -51,7 +68,21 @@ pub fn to_workers_response(resp: Response(Body)) -> JsResponse
 ///   returns a Promise of the updated instance
 ///
 /// ## Returns
-/// A Promise-based function that can be used as a Cloudflare Workers fetch handler
+/// A Promise-based function that takes the same arguments as the Cloudflare
+/// Workers fetch handler. Call it from the entry point with all three:
+///
+/// ```js
+/// const handler = main();
+///
+/// export default {
+///   async fetch(req, env, ctx) {
+///     return await handler(req, env, ctx);
+///   },
+/// };
+/// ```
+///
+/// `env` and `ctx` are available as `hinoto.context.env` and
+/// `hinoto.context.execution`.
 ///
 /// ## Example (Promise-based handler)
 /// ```gleam
@@ -78,8 +109,8 @@ pub fn to_workers_response(resp: Response(Body)) -> JsResponse
 pub fn serve(
   handler: fn(Hinoto(WorkersContext, Body)) ->
     Promise(Hinoto(WorkersContext, Body)),
-) -> fn(JsRequest, WorkersContext) -> Promise(JsResponse) {
-  fn(req: JsRequest, ctx: WorkersContext) {
+) -> fn(JsRequest, Env, ExecutionContext) -> Promise(JsResponse) {
+  fn(req: JsRequest, env: Env, execution: ExecutionContext) {
     // Optimization: No await needed - to_gleam_request is synchronous now
     let gleam_request = to_gleam_request(req)
 
@@ -87,7 +118,7 @@ pub fn serve(
       hinoto.Hinoto(
         request: gleam_request,
         response: body.default_response_body(),
-        context: ctx,
+        context: WorkersContext(env:, execution:),
       )
 
     use updated_hinoto <- promise.await(handler(hinoto))

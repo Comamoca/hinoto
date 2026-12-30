@@ -143,6 +143,22 @@ pub fn handler(req) {
 }
 ```
 
+Pass all three `fetch` arguments to the handler in the entry point (`src/index.js`):
+
+```js
+import { main } from "./my_app.mjs";
+
+const handler = main();
+
+export default {
+  async fetch(req, env, ctx) {
+    return await handler(req, env, ctx);
+  },
+};
+```
+
+`env` and `ctx` are then available as `hinoto.context.env` and `hinoto.context.execution`.
+
 ### Mist (Erlang)
 
 Handlers have the same shape as on JavaScript, but without promises:

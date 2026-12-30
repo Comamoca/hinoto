@@ -1,5 +1,9 @@
 import { BitArray, Error as GleamError, List, Ok } from "../gleam.mjs";
 
+export function identity(value) {
+  return value;
+}
+
 export async function settle(task) {
   try {
     await task();
