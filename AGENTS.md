@@ -20,8 +20,11 @@ From `packages/cli`:
 
 ```sh
 nix develop ../..#ci --command gleam format --check src test
-nix develop ../..#ci --command gleam test
+nix develop ../..#ci --command gleam test --target javascript
+nix develop ../..#ci --command gleam test --target erlang
 ```
+
+To fix formatting, run `gleam format` without `--check`.
 
 From the repository root:
 
@@ -32,10 +35,11 @@ nix develop .#ci --command trellis run lint
 
 ## Before you finish
 
-- `packages/hinoto` changed: run the format check and the tests on Erlang, Node.js, Deno and Bun. A pass on one target says nothing about the other.
-- `packages/cli` changed: run its format check and tests.
+- Add or update tests for the behavior you change.
+- `packages/hinoto` changed: run the format check and the tests on Erlang, Node.js, Deno and Bun. A pass on one of them does not cover the others.
+- `packages/cli` changed: run its format check and its tests on both targets. CI runs only the JavaScript target.
 - Any Gleam source changed: run lint. It exits 0 even with warnings, so read the output and add no new ones.
-- `hinoto/runtime/node` has no conversion tests because it needs npm packages. Check changes to it with `example/node_server`.
+- `hinoto/runtime/node` has no conversion tests because it needs npm packages. After you change it, run `npm ci` and `gleam run` in `example/node_server`, then request `http://localhost:3000/`.
 
 ## Conventions
 
@@ -51,7 +55,7 @@ nix develop .#ci --command trellis run lint
 
 - A fix in one `ffi.<runtime>.mjs` usually applies to the bun, deno, node and workers files. Check all four.
 - A public API change also affects `README.md`, `example/*` and the code that `packages/cli` generates.
-- Generated CLI code is covered by snapshots in `packages/cli/test/birdie_snapshots/`. Review the diff before you accept a new snapshot.
+- Generated CLI code is covered by snapshots in `packages/cli/test/birdie_snapshots/`. Review the diff, then run `gleam run -m birdie accept` in `packages/cli`. Plain `gleam run -m birdie` is interactive.
 
 ## Traps
 
