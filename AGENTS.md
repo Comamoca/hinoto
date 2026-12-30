@@ -2,7 +2,7 @@
 
 Hinoto is a web framework written in Gleam. One API runs on Node.js, Deno, Bun, Cloudflare Workers (JavaScript target) and Mist (Erlang target).
 
-Respond to the user in Japanese. `CLAUDE.md` is a symlink to this file, so edit `AGENTS.md` only.
+`CLAUDE.md` is a symlink to this file, so edit `AGENTS.md` only.
 
 ## Commands
 
