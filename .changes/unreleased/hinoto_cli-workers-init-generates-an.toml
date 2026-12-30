@@ -1,0 +1,3 @@
+package = "hinoto_cli"
+kind = "Fixed"
+body = "`workers init` generates an `index.js` that passes `env` to the handler, as `workers.serve` in hinoto now requires."
