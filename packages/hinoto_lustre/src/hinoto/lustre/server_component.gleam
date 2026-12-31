@@ -137,7 +137,7 @@ pub fn websocket_handler(
 /// `hinoto/websocket.from_sync` yourself.
 ///
 /// The initial state is `None`. The handler starts the component when the
-/// connection opens and shuts it down when the connection closes.
+/// connection opens and stops its work when the connection closes.
 pub fn sync_websocket_handler(
   component: ServerComponent(message),
 ) -> websocket.SyncWebSocketHandler(Option(Session(message)), ctx) {
@@ -177,18 +177,69 @@ pub fn sync_websocket_handler(
     },
     on_close: fn(_socket, state: Option(Session(message)), _ctx) {
       case state {
-        Some(session) -> {
-          lustre.send(
-            session.runtime,
-            lustre_server_component.deregister_callback(session.callback),
-          )
-          lustre.send(session.runtime, lustre.shutdown())
-        }
+        Some(session) -> close_session(session)
         None -> Nil
       }
       Nil
     },
   )
+}
+
+@target(javascript)
+fn close_session(session: Session(message)) -> Nil {
+  // `lustre.shutdown()` clears the JavaScript runtime's update function, so an
+  // effect that dispatches after it throws. Without the callback the runtime
+  // has nobody to send patches to, so deregistering is enough.
+  lustre.send(
+    session.runtime,
+    lustre_server_component.deregister_callback(session.callback),
+  )
+}
+
+@target(erlang)
+/// A process id, as given by the Erlang FFI below.
+///
+type Pid
+
+@target(erlang)
+/// A reference that identifies one close.
+///
+type Ref
+
+@target(erlang)
+@external(erlang, "server_component_ffi", "current_pid")
+fn current_pid() -> Pid
+
+@target(erlang)
+@external(erlang, "server_component_ffi", "new_ref")
+fn new_ref() -> Ref
+
+@target(erlang)
+@external(erlang, "server_component_ffi", "notify")
+fn notify(pid: Pid, ref: Ref) -> Nil
+
+@target(erlang)
+@external(erlang, "server_component_ffi", "await_notify")
+fn await_notify(ref: Ref, timeout: Int) -> Nil
+
+@target(erlang)
+fn close_session(session: Session(message)) -> Nil {
+  let pid = current_pid()
+  let ref = new_ref()
+  lustre.send(
+    session.runtime,
+    lustre_server_component.deregister_callback(session.callback),
+  )
+  // The runtime queues its `on_disconnect` update while it handles the
+  // deregistration. Registering another callback is handled after that, so
+  // when the ack arrives the update is already in the runtime's mailbox and
+  // the shutdown sent next lands behind it.
+  lustre.send(
+    session.runtime,
+    lustre_server_component.register_callback(fn(_) { notify(pid, ref) }),
+  )
+  await_notify(ref, 100)
+  lustre.send(session.runtime, lustre.shutdown())
 }
 
 /// Forwards a message from the client runtime to the Lustre component.

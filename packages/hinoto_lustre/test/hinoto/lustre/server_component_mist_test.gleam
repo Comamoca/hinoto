@@ -21,11 +21,17 @@ import hinoto/lustre/server_component
 @target(erlang)
 import hinoto/runtime/mist as hinoto_mist
 @target(erlang)
+import lustre
+@target(erlang)
+import lustre/component
+@target(erlang)
+import lustre/effect
+@target(erlang)
+import lustre/element
+@target(erlang)
 import mist
 @target(erlang)
 import support/counter
-@target(erlang)
-import support/probe
 
 @target(erlang)
 type Client
@@ -57,14 +63,19 @@ fn receive_frame(client: Client, timeout: Int) -> Frame
 
 @target(erlang)
 fn app(ctx: Hinoto(Nil, Body)) -> Hinoto(Nil, Body) {
+  routes(ctx, server_component.new(app: counter.app(), with: Nil))
+}
+
+@target(erlang)
+fn routes(
+  ctx: Hinoto(Nil, Body),
+  component: server_component.ServerComponent(message),
+) -> Hinoto(Nil, Body) {
   case request.path_segments(ctx.request) {
     ["ws"] ->
       hinoto_mist.app_upgrade_websocket(
         ctx,
-        server_component.websocket_handler(server_component.new(
-          app: counter.app(),
-          with: Nil,
-        )),
+        server_component.websocket_handler(component),
         None,
       )
     [] -> {
@@ -85,14 +96,53 @@ fn app(ctx: Hinoto(Nil, Body)) -> Hinoto(Nil, Body) {
 @target(erlang)
 /// Starts a server on a free port and returns the port.
 fn start() -> Int {
+  start_with(app)
+}
+
+@target(erlang)
+fn start_with(handler: fn(Hinoto(Nil, Body)) -> Hinoto(Nil, Body)) -> Int {
   let started = process.new_subject()
   let assert Ok(_) =
-    hinoto_mist.app_handler(app)
+    hinoto_mist.app_handler(handler)
     |> hinoto_mist.builder(Some(0), Some("127.0.0.1"))
     |> mist.after_start(fn(port, _, _) { process.send(started, port) })
     |> mist.start
   let assert Ok(port) = process.receive(started, 1000)
   port
+}
+
+@target(erlang)
+type Message {
+  Disconnected
+}
+
+@target(erlang)
+@external(erlang, "erlang", "self")
+fn erlang_self() -> process.Pid
+
+@target(erlang)
+/// Reports its own pid when it starts, and to `disconnected` when the client
+/// connection closes.
+fn reporting_app(
+  pid_report: process.Subject(process.Pid),
+  disconnected: process.Subject(Nil),
+) -> lustre.App(Nil, Nil, Message) {
+  lustre.component(
+    init: fn(_) {
+      process.send(pid_report, erlang_self())
+      #(Nil, effect.none())
+    },
+    update: fn(_, message) {
+      case message {
+        Disconnected -> {
+          process.send(disconnected, Nil)
+          #(Nil, effect.none())
+        }
+      }
+    },
+    view: fn(_) { element.none() },
+    options: [component.on_disconnect(Disconnected)],
+  )
 }
 
 @target(erlang)
@@ -113,7 +163,6 @@ pub fn serves_the_html_page_test() {
 @target(erlang)
 pub fn websocket_bridge_sends_mount_and_reconcile_test() {
   let port = start()
-  let before = probe.process_count()
   let client = connect(port, False)
 
   let TextFrame(mount) = receive_frame(client, 1000)
@@ -126,10 +175,36 @@ pub fn websocket_bridge_sends_mount_and_reconcile_test() {
   should.be_true(string.contains(patch, "\"content\":\"1\""))
 
   client_close(client)
-  process.sleep(50)
-  // The component runtime stops when the connection closes.
-  let after = probe.process_count()
-  let stopped = after <= before
-  stopped |> should.be_true
+  Nil
+}
+
+@target(erlang)
+pub fn close_runs_on_disconnect_and_stops_the_component_test() {
+  let pid_report = process.new_subject()
+  let disconnected = process.new_subject()
+  let port =
+    start_with(fn(ctx) {
+      routes(
+        ctx,
+        server_component.new(
+          app: reporting_app(pid_report, disconnected),
+          with: Nil,
+        ),
+      )
+    })
+  let client = connect(port, False)
+  let TextFrame(_mount) = receive_frame(client, 1000)
+  let assert Ok(pid) = process.receive(pid_report, 1000)
+  // `on_disconnect` runs in the runtime process, so its report proves the
+  // update ran before the runtime stopped.
+  let selector =
+    process.new_selector()
+    |> process.select_monitors(fn(down) { down })
+  let _ = process.monitor(pid)
+
+  client_close(client)
+
+  let assert Ok(Nil) = process.receive(disconnected, 1000)
+  let assert Ok(_) = process.selector_receive(selector, 1000)
   Nil
 }

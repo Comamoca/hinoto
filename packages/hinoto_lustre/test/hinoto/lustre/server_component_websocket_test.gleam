@@ -111,6 +111,49 @@ pub fn async_handler_wraps_the_sync_handler_test() {
 }
 
 @target(javascript)
+type Message {
+  Disconnected
+  Late
+}
+
+@target(javascript)
+pub fn close_runs_effects_that_dispatch_later_test() {
+  // `on_disconnect` starts an effect that dispatches after the close. That
+  // dispatch must still reach `update` rather than throw.
+  let log = fake_socket.new()
+  let app =
+    lustre.component(
+      init: fn(_) { #(Nil, effect.none()) },
+      update: fn(_, message) {
+        case message {
+          Disconnected -> #(Nil, effect.from(fn(dispatch) { dispatch(Late) }))
+          Late -> {
+            websocket.send_text(websocket.wrap(log), "late")
+            #(Nil, effect.none())
+          }
+        }
+      },
+      view: fn(_) { element.none() },
+      options: [component.on_disconnect(Disconnected)],
+    )
+  let handler =
+    server_component.sync_websocket_handler(server_component.new(
+      app:,
+      with: Nil,
+    ))
+  let raw = fake_socket.new()
+  let socket = websocket.wrap(raw)
+
+  let assert Some(session) = handler.on_open(socket, None, Nil)
+  handler.on_close(socket, Some(session), Nil)
+  // Lets the effect queued by `on_disconnect` run.
+  use _ <- promise.await(promise.resolve(Nil))
+
+  fake_socket.sent(log) |> should.equal(["late"])
+  promise.resolve(Nil)
+}
+
+@target(javascript)
 pub fn close_disconnects_the_component_test() {
   // `update` runs with `Nil` only when the client disconnects.
   let log = fake_socket.new()
