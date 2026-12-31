@@ -7,8 +7,8 @@ import hinoto.{type Hinoto, type JsRequest, type JsResponse}
 import hinoto/body.{type Body, StringBody}
 import hinoto/lustre/server_component
 import hinoto/runtime/workers.{type WorkersContext}
-import lustre/server_component as lustre_server_component
 
+/// Returns the fetch handler that `index.js` exports to Workers.
 pub fn main() -> fn(JsRequest, WorkersContext) -> Promise(JsResponse) {
   let component = server_component.new(app: counter.app(), with: Nil)
 
@@ -26,14 +26,12 @@ pub fn main() -> fn(JsRequest, WorkersContext) -> Promise(JsResponse) {
   })
 }
 
+/// Serves the page that loads the component, and a 404 for any other path.
 pub fn handler(req: Request(body)) -> Response(Body) {
   case request.path_segments(req) {
     [] ->
       server_component.document(title: "Lustre on Workers", body: [
-        lustre_server_component.element(
-          [lustre_server_component.route("/ws")],
-          [],
-        ),
+        server_component.element(route: "/ws"),
       ])
       |> server_component.html_response
     _ -> response.new(404) |> response.set_body(StringBody("Not Found"))

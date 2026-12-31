@@ -48,7 +48,7 @@ pub type Session(message) {
 
 /// Prepares a Lustre application to be served as a server component.
 ///
-/// Pass the same value to `document` and `websocket_handler`.
+/// Pass the result to `websocket_handler`.
 pub fn new(
   app app: lustre.App(arguments, model, message),
   with arguments: arguments,
@@ -74,6 +74,21 @@ pub fn document(
     html.body([], body),
   ])
   |> element.to_document_string
+}
+
+/// Renders the element that connects the page to a server component.
+///
+/// `route` is the path of the WebSocket route that uses `websocket_handler`.
+///
+/// To set other attributes, use `element` in `lustre/server_component`.
+///
+/// ```gleam
+/// server_component.document(title: "Counter", body: [
+///   server_component.element(route: "/ws"),
+/// ])
+/// ```
+pub fn element(route route: String) -> Element(message) {
+  lustre_server_component.element([lustre_server_component.route(route)], [])
 }
 
 /// Wraps an HTML string in a `200 OK` response with the HTML content type.

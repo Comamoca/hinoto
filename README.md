@@ -242,6 +242,12 @@ import hinoto/lustre/server_component
 
 let component = server_component.new(app: counter.app(), with: Nil)
 
+// The page
+server_component.document(title: "Counter", body: [
+  server_component.element(route: "/ws"),
+])
+|> server_component.html_response
+
 // JavaScript runtimes
 node.upgrade_websocket(ctx, server_component.websocket_handler(component), None)
 

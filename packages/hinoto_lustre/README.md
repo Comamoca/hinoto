@@ -62,7 +62,6 @@ import hinoto
 import hinoto/body.{StringBody}
 import hinoto/lustre/server_component
 import hinoto/runtime/node
-import lustre/server_component as lustre_server_component
 
 pub fn main() {
   let component = server_component.new(app: counter.app(), with: Nil)
@@ -79,10 +78,7 @@ pub fn main() {
         [] -> {
           use _req <- hinoto.handle(ctx)
           server_component.document(title: "Counter", body: [
-            lustre_server_component.element(
-              [lustre_server_component.route("/ws")],
-              [],
-            ),
+            server_component.element(route: "/ws"),
           ])
           |> server_component.html_response
           |> promise.resolve
@@ -113,7 +109,6 @@ import hinoto
 import hinoto/body.{StringBody}
 import hinoto/lustre/server_component
 import hinoto/runtime/mist as hinoto_mist
-import lustre/server_component as lustre_server_component
 
 pub fn main() {
   let component = server_component.new(app: counter.app(), with: Nil)
@@ -130,10 +125,7 @@ pub fn main() {
         use _req <- hinoto.handle(ctx)
         server_component.html_response(
           server_component.document(title: "Counter", body: [
-            lustre_server_component.element(
-              [lustre_server_component.route("/ws")],
-              [],
-            ),
+            server_component.element(route: "/ws"),
           ]),
         )
       }
@@ -155,6 +147,9 @@ pub fn main() {
 - `document(title:, body:)` renders a complete HTML document with the Lustre
   client runtime inlined. Inlining means the page works on runtimes without a
   filesystem, such as Cloudflare Workers.
+- `element(route:)` renders the `<lustre-server-component>` element that connects
+  to your WebSocket route. To set other attributes, use `element` in
+  `lustre/server_component`.
 - `html_response(html)` returns a `200 OK` response with
   `content-type: text/html; charset=utf-8`.
 - `websocket_handler(component)` returns a `WebSocketHandler` on JavaScript and

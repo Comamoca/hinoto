@@ -21,8 +21,6 @@ import hinoto/lustre/server_component
 @target(erlang)
 import hinoto/runtime/mist as hinoto_mist
 @target(erlang)
-import lustre/server_component as lustre_server_component
-@target(erlang)
 import mist
 @target(erlang)
 import support/counter
@@ -73,10 +71,7 @@ fn app(ctx: Hinoto(Nil, Body)) -> Hinoto(Nil, Body) {
       use _req <- hinoto.handle(ctx)
       server_component.html_response(
         server_component.document(title: "Counter", body: [
-          lustre_server_component.element(
-            [lustre_server_component.route("/ws")],
-            [],
-          ),
+          server_component.element(route: "/ws"),
         ]),
       )
     }
