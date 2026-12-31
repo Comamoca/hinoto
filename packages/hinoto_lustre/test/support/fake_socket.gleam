@@ -12,3 +12,8 @@ pub fn new() -> Dynamic
 /// Returns the text frames sent to the fake socket, in order.
 @external(javascript, "./fake_socket_ffi.mjs", "sent")
 pub fn sent(socket: Dynamic) -> List(String)
+
+@target(javascript)
+/// Tells whether the server closed the fake socket.
+@external(javascript, "./fake_socket_ffi.mjs", "isClosed")
+pub fn is_closed(socket: Dynamic) -> Bool
