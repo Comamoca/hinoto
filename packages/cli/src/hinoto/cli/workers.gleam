@@ -2,10 +2,12 @@
 
 import filepath
 import gleam/option.{type Option, None, Some}
+import gleam/string
 import gleam/time/calendar.{type Date}
 import gleam/time/timestamp
 import hinoto/cli/runtime.{type Runtime, JavaScript, Runtime}
 import hinoto/cli/scaffold.{type File, File}
+import hinoto/cli/templates
 import snag
 
 pub const wrangler_file = "wrangler.toml"
@@ -36,52 +38,23 @@ pub fn files(name: String, compatibility_date: Date) -> List(File) {
 }
 
 pub fn wrangler_toml(name: String, compatibility_date: Date) -> String {
-  let main =
-    "build/dev/javascript"
-    |> filepath.join(name)
-    |> filepath.join(entry_file)
-
-  "name = \"" <> name <> "\"
-main = \"" <> main <> "\"
-compatibility_date = \"" <> calendar.to_rfc3339_full_date(compatibility_date) <> "\"
-
-[build]
-command = \"gleam build --target javascript --no-print-progress\"
-"
+  templates.workers_wrangler_toml
+  |> string.replace(each: "{{name}}", with: name)
+  |> string.replace(
+    each: "{{compatibility_date}}",
+    with: calendar.to_rfc3339_full_date(compatibility_date),
+  )
 }
 
 /// The Workers entry point. `main` returns the fetch handler built by
 /// `hinoto/runtime/workers.serve`.
 pub fn entry_point(name: String) -> String {
-  "import { main } from \"./" <> name <> ".mjs\";
-
-const handler = main();
-
-export default {
-  async fetch(req, env, ctx) {
-    return await handler(req, env, ctx);
-  },
-};
-"
+  string.replace(templates.workers_index_js, each: "{{name}}", with: name)
 }
 
 /// A minimal Hinoto application for Cloudflare Workers.
 pub fn main_module() -> String {
-  "import gleam/http/response
-import gleam/javascript/promise
-import hinoto
-import hinoto/body
-import hinoto/runtime/workers
-
-pub fn main() {
-  use hinoto <- workers.serve
-  use _req <- hinoto.handle(hinoto)
-
-  response.new(200)
-  |> response.set_body(body.StringBody(\"Hello from Hinoto!\"))
-  |> promise.resolve
-}
-"
+  templates.workers_main_gleam
 }
 
 /// The compatibility date to write: `given` if set, otherwise today in UTC.

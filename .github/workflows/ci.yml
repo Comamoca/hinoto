@@ -139,7 +139,7 @@ jobs:
       - uses: DeterminateSystems/magic-nix-cache-action@main
 
       - name: Check formatting
-        run: nix develop ../..#ci --command gleam format --check src test
+        run: nix develop ../..#ci --command gleam format --check src test dev templates
 
       - name: Install dependencies
         run: nix develop ../..#ci --command gleam deps download

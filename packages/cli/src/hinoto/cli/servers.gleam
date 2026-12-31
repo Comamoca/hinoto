@@ -3,8 +3,10 @@
 
 import filepath
 import gleam/option.{Some}
+import gleam/string
 import hinoto/cli/runtime.{type Runtime, Erlang, JavaScript, Runtime}
 import hinoto/cli/scaffold.{type File, File}
+import hinoto/cli/templates
 
 const javascript_dependencies = ["gleam_http", "gleam_javascript"]
 
@@ -60,37 +62,14 @@ fn main_file(name: String, contents: String) -> List(File) {
 /// A minimal application for `hinoto/runtime/<module>`. Deno, Bun and Node.js
 /// share the same `handler` and `start_server` shape.
 pub fn javascript_main(module: String) -> String {
-  "import gleam/http/response
-import gleam/javascript/promise
-import gleam/option.{None}
-import hinoto
-import hinoto/body
-import hinoto/runtime/" <> module <> "
-
-pub fn main() {
-  " <> module <> ".handler(fn(hinoto) {
-    use _req <- hinoto.handle(hinoto)
-
-    response.new(200)
-    |> response.set_body(body.StringBody(\"Hello from Hinoto!\"))
-    |> promise.resolve
-  })
-  |> " <> module <> ".start_server(None, None)
-}
-"
+  // Not `{{...}}`, so that the template stays valid Gleam for `gleam format`.
+  string.replace(
+    templates.servers_javascript_gleam,
+    each: "runtime_module",
+    with: module,
+  )
 }
 
 pub fn mist_main() -> String {
-  "import gleam/http/response
-import gleam/option.{None}
-import hinoto/runtime/mist as hinoto_mist
-
-pub fn main() {
-  hinoto_mist.handler(fn(_req) {
-    response.new(200)
-    |> response.set_body(\"Hello from Hinoto!\")
-  })
-  |> hinoto_mist.start_server(None, None)
-}
-"
+  templates.servers_mist_gleam
 }
