@@ -18,14 +18,27 @@ pub fn main() {
   workers.serve(fn(hinoto: Hinoto(WorkersContext, Body)) -> Promise(
     Hinoto(WorkersContext, Body),
   ) {
-    let env = hinoto.context.env
+    let env = bindings(hinoto.context.env)
     use hinoto <- await(hinoto |> hinoto.handle(handler(env)))
     promise.resolve(hinoto)
   })
 }
 
-/// Builds the request handler for the given Workers `env`.
-pub fn handler(env: Env) {
+/// The bindings declared in `wrangler.toml`.
+///
+/// Wrapping the Workers `env` in a record gives dot access (`env.kv`) and
+/// keeps binding names in one place.
+pub type Bindings {
+  Bindings(kv: kv.KVNamespace)
+}
+
+/// Reads the bindings from the Workers `env`.
+pub fn bindings(env: Env) -> Bindings {
+  Bindings(kv: kv.from_env(env, "KV"))
+}
+
+/// Builds the request handler for the given bindings.
+pub fn handler(env: Bindings) {
   fn(req: Request(Body)) -> Promise(Response(Body)) {
     case request.path_segments(req) {
       [] -> text_response(200, usage()) |> promise.resolve
@@ -37,16 +50,15 @@ pub fn handler(env: Env) {
 }
 
 fn handle_entry(
-  env: Env,
+  env: Bindings,
   method: http.Method,
   key: String,
   req_body: Body,
 ) -> Promise(Response(Body)) {
-  let ns = kv.from_env(env, "KV")
   case method {
-    http.Get -> get_entry(ns, key)
-    http.Put -> put_entry(ns, key, req_body)
-    http.Delete -> delete_entry(ns, key)
+    http.Get -> get_entry(env.kv, key)
+    http.Put -> put_entry(env.kv, key, req_body)
+    http.Delete -> delete_entry(env.kv, key)
     _ -> text_response(405, "Method Not Allowed") |> promise.resolve
   }
 }
@@ -82,9 +94,8 @@ fn delete_entry(ns: kv.KVNamespace, key: String) -> Promise(Response(Body)) {
   |> promise.resolve
 }
 
-fn list_keys(env: Env) -> Promise(Response(Body)) {
-  let ns = kv.from_env(env, "KV")
-  use result <- await(kv.list(ns, kv.default_list_options()))
+fn list_keys(env: Bindings) -> Promise(Response(Body)) {
+  use result <- await(kv.list(env.kv, kv.default_list_options()))
   let names = list.map(result.keys, fn(key) { key.name })
   text_response(200, string.join(names, "\n")) |> promise.resolve
 }

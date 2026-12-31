@@ -29,14 +29,14 @@ fn body_text(response: Response(Body)) -> String {
 }
 
 pub fn home_test() -> Promise(Nil) {
-  let env = fake_env()
+  let env = workers_kv.bindings(fake_env())
   use res <- await(workers_kv.handler(env)(req(http.Get, "/")))
   assert res.status == 200
   promise.resolve(Nil)
 }
 
 pub fn put_get_delete_test() -> Promise(Nil) {
-  let env = fake_env()
+  let env = workers_kv.bindings(fake_env())
 
   use put_res <- await(workers_kv.handler(env)(
     req(http.Put, "/greeting") |> request.set_body(StringBody("hello")),
@@ -59,14 +59,14 @@ pub fn put_get_delete_test() -> Promise(Nil) {
 }
 
 pub fn missing_key_test() -> Promise(Nil) {
-  let env = fake_env()
+  let env = workers_kv.bindings(fake_env())
   use res <- await(workers_kv.handler(env)(req(http.Get, "/missing")))
   assert res.status == 404
   promise.resolve(Nil)
 }
 
 pub fn list_keys_test() -> Promise(Nil) {
-  let env = fake_env()
+  let env = workers_kv.bindings(fake_env())
   use _ <- await(workers_kv.handler(env)(
     req(http.Put, "/a") |> request.set_body(StringBody("1")),
   ))
@@ -80,14 +80,14 @@ pub fn list_keys_test() -> Promise(Nil) {
 }
 
 pub fn method_not_allowed_test() -> Promise(Nil) {
-  let env = fake_env()
+  let env = workers_kv.bindings(fake_env())
   use res <- await(workers_kv.handler(env)(req(http.Post, "/greeting")))
   assert res.status == 405
   promise.resolve(Nil)
 }
 
 pub fn nested_path_not_found_test() -> Promise(Nil) {
-  let env = fake_env()
+  let env = workers_kv.bindings(fake_env())
   use res <- await(workers_kv.handler(env)(req(http.Get, "/a/b")))
   assert res.status == 404
   promise.resolve(Nil)

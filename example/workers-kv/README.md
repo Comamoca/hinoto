@@ -41,11 +41,22 @@ binding = "KV"
 id = "00000000000000000000000000000000"
 ```
 
-`src/workers_kv.gleam` reads it from `env` with `hinoto/workers/kv`:
+`src/workers_kv.gleam` reads it from `env` with `hinoto/workers/kv` and wraps
+it in a `Bindings` record:
 
 ```gleam
-let ns = kv.from_env(env, "KV")
+pub type Bindings {
+  Bindings(kv: kv.KVNamespace)
+}
+
+pub fn bindings(env: Env) -> Bindings {
+  Bindings(kv: kv.from_env(env, "KV"))
+}
 ```
+
+Gleam cannot read arbitrary properties of the JavaScript `env` object, so the
+binding name is passed to `kv.from_env`. The record keeps that name in one
+place and gives dot access (`env.kv`) in the rest of the code.
 
 ## Deploy
 
