@@ -121,6 +121,69 @@ jobs:
       - name: Run tests (Erlang target)
         run: nix develop ../..#ci --command gleam test --target erlang
 
+  test-lustre-javascript:
+    name: Test hinoto_lustre (JavaScript, ${{ matrix.runtime }})
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: [node, deno, bun]
+
+    defaults:
+      run:
+        working-directory: packages/hinoto_lustre
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: cachix/install-nix-action@v32
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: DeterminateSystems/magic-nix-cache-action@main
+
+      - name: Check formatting
+        run: nix develop ../..#ci --command gleam format --check src test
+
+      - name: Install dependencies
+        run: nix develop ../..#ci --command gleam deps download
+
+      - name: Check code (JavaScript target)
+        run: nix develop ../..#ci --command gleam check --target javascript
+
+      - name: Run tests (${{ matrix.runtime }} runtime)
+        run: nix develop ../..#ci --command gleam test --target javascript --runtime ${{ matrix.runtime }}
+
+  test-lustre-erlang:
+    name: Test hinoto_lustre (Erlang)
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: packages/hinoto_lustre
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: cachix/install-nix-action@v32
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: DeterminateSystems/magic-nix-cache-action@main
+
+      - name: Check formatting
+        run: nix develop ../..#ci --command gleam format --check src test
+
+      - name: Install dependencies
+        run: nix develop ../..#ci --command gleam deps download
+
+      - name: Build (Erlang target)
+        run: nix develop ../..#ci --command gleam build --target erlang
+
+      - name: Run tests (Erlang target)
+        run: nix develop ../..#ci --command gleam test --target erlang
+
   test-cli:
     name: Test hinoto_cli
     runs-on: ubuntu-latest

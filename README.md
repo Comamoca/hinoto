@@ -180,6 +180,7 @@ This repository is a monorepo. Each package lives under `packages/`.
 | --- | --- | --- |
 | `hinoto` | [`packages/hinoto`](./packages/hinoto) | The framework itself |
 | `hinoto_cli` | [`packages/cli`](./packages/cli) | Setup tools (`gleam run -m hinoto/cli -- <runtime> init`) |
+| `hinoto_lustre` | [`packages/hinoto_lustre`](./packages/hinoto_lustre) | [Lustre](https://lustre.build) server components (`hinoto/lustre/server_component`) |
 
 Add the dependency to your `gleam.toml`:
 
@@ -231,6 +232,24 @@ To share one handler between Erlang and JavaScript, write it with `websocket.syn
 | **Mist (Erlang)** | `Nil` | `SyncWebSocketHandler` |
 
 See [`example/`](./example) for complete WebSocket examples for each runtime.
+
+## 🧩 Lustre server components
+
+[`hinoto_lustre`](./packages/hinoto_lustre) serves [Lustre server components](https://hexdocs.pm/lustre/lustre/server_component.html) on every runtime, including Mist. It renders the page with the inlined Lustre client runtime and bridges a Hinoto WebSocket route to the component.
+
+```gleam
+import hinoto/lustre/server_component
+
+let component = server_component.new(app: counter.app(), with: Nil)
+
+// JavaScript runtimes
+node.upgrade_websocket(ctx, server_component.websocket_handler(component), None)
+
+// Mist
+hinoto_mist.app_upgrade_websocket(ctx, server_component.websocket_handler(component), None)
+```
+
+See [`example/lustre_server`](./example/lustre_server) for a complete example.
 
 ## ⚠️ Request body types
 

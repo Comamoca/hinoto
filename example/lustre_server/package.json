@@ -1,0 +1,10 @@
+{
+  "name": "lustre_server",
+  "version": "1.0.0",
+  "description": "",
+  "license": "MIT",
+  "dependencies": {
+    "@hono/node-server": "^2.0.0",
+    "ws": "^8.0.0"
+  }
+}
