@@ -2,10 +2,10 @@
 *
 
 # This file itself
-!.gitignore
+!/.gitignore
 
 # Project configuration
-!config.yaml
+!/config.yaml
 
 # Facets and workflows (version-controlled)
 !workflows/
