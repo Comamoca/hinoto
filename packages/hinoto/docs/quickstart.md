@@ -20,6 +20,41 @@ gleam run -m hinoto/cli workers init
 wrangler dev
 ```
 
+#### Workers bindings
+
+`hinoto/workers` modules read bindings from `hinoto.context.env`. Declare them in `wrangler.toml`:
+
+```toml
+[[kv_namespaces]]
+binding = "KV"
+id = "your-kv-namespace-id"
+
+[[r2_buckets]]
+binding = "R2"
+bucket_name = "your-bucket"
+
+[[durable_objects.bindings]]
+name = "COUNTER"
+class_name = "Counter"
+
+[[migrations]]
+tag = "v1"
+new_classes = ["Counter"]
+
+[ai]
+binding = "AI"
+
+[[services]]
+binding = "SERVICE"
+service = "worker_b"
+
+[[dispatch_namespaces]]
+binding = "DISPATCHER"
+namespace = "my-dispatch-namespace"
+```
+
+Then use the matching module: `hinoto/workers/kv`, `hinoto/workers/r2`, `hinoto/workers/durable_object`, `hinoto/workers/ai` or `hinoto/workers/service`.
+
 ### JavaScript Runtime
 
 For JavaScript runtimes other than Workers, corresponding modules are available in `hinoto/runtime`.

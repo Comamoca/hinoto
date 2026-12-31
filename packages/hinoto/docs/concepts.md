@@ -21,6 +21,8 @@ Hinoto consists of the following modules:
 The core module `hinoto` defines the type definitions necessary for running Hinoto, functions for converting JavaScript Requests to Gleam Requests, and more.
 - hinoto/runtime\
 Runtime-specific processes dependent on JavaScript engines are defined here. FFI code is also defined in this module.
+- hinoto/workers\
+Cloudflare Workers-only modules that wrap the bindings available on `env`: KV, R2, Durable Objects, Workers AI, service bindings and dynamic dispatch.
 - hinoto/middleware\
 Code related to middleware is defined in this module.
 
