@@ -197,6 +197,25 @@ pub fn main() {
 
 All modules are JavaScript-only. `from_env` throws when the binding is not configured, and rejected promises propagate unchanged.
 
+#### Typed bindings
+
+`hinoto/cli` can generate a `Bindings` record from `wrangler.toml`, so binding names live in one place and are read with dot access:
+
+```sh
+gleam run -m hinoto/cli workers bindings
+```
+
+It writes `src/bindings.gleam`, which you can use like this:
+
+```gleam
+import bindings
+
+let env = bindings.from_env(hinoto.context.env)
+use value <- promise.await(kv.get_text(env.kv, "greeting"))
+```
+
+Re-run the command after changing `wrangler.toml`.
+
 ### Mist (Erlang)
 
 Handlers have the same shape as on JavaScript, but without promises:

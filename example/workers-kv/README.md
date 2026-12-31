@@ -41,22 +41,23 @@ binding = "KV"
 id = "00000000000000000000000000000000"
 ```
 
-`src/workers_kv.gleam` reads it from `env` with `hinoto/workers/kv` and wraps
-it in a `Bindings` record:
+`src/bindings.gleam` is generated from it by `hinoto/cli`:
+
+```sh
+gleam run -m hinoto/cli workers bindings
+```
+
+The generated module wraps `env` in a record, so binding names live in one
+place and are read with dot access:
 
 ```gleam
-pub type Bindings {
-  Bindings(kv: kv.KVNamespace)
-}
-
-pub fn bindings(env: Env) -> Bindings {
-  Bindings(kv: kv.from_env(env, "KV"))
-}
+let env = bindings.from_env(hinoto.context.env)
+kv.get_text(env.kv, "greeting")
 ```
 
 Gleam cannot read arbitrary properties of the JavaScript `env` object, so the
-binding name is passed to `kv.from_env`. The record keeps that name in one
-place and gives dot access (`env.kv`) in the rest of the code.
+binding name is passed to `kv.from_env` inside the generated module. Re-run the
+command after changing `wrangler.toml`.
 
 ## Deploy
 

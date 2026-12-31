@@ -54,6 +54,24 @@ them without asking (for example in CI).
 `compatibility_date` in `wrangler.toml` defaults to today (UTC). Use
 `workers init --compatibility-date=YYYY-MM-DD` to pin another date.
 
+### Cloudflare Workers bindings
+
+`workers bindings` reads `wrangler.toml` and writes `src/bindings.gleam` with a
+`Bindings` record, so bindings are read with dot access:
+
+```sh
+gleam run -m hinoto/cli -- workers bindings
+```
+
+```gleam
+import bindings
+
+let env = bindings.from_env(hinoto.context.env)
+use value <- promise.await(kv.get_text(env.kv, "greeting"))
+```
+
+Re-run the command after changing `wrangler.toml`.
+
 Run `gleam run -m hinoto/cli -- --help` to list all commands. The CLI runs on
 both the Erlang and JavaScript targets.
 

@@ -2,7 +2,9 @@ import argv
 import gleam/io
 import gleam/option
 import gleam/result
+import gleam_community/ansi
 import glint
+import hinoto/cli/bindings
 import hinoto/cli/command
 import hinoto/cli/prompt
 import hinoto/cli/runtime.{type Runtime}
@@ -22,6 +24,7 @@ fn app() -> glint.Glint(snag.Result(Nil)) {
   |> glint.global_help("Setup tools for Hinoto.")
   |> glint.path_help(at: ["workers"], put: "Commands for Cloudflare Workers.")
   |> glint.add(at: ["workers", "init"], do: workers_init())
+  |> glint.add(at: ["workers", "bindings"], do: workers_bindings())
   |> add_server("deno", servers.deno())
   |> add_server("bun", servers.bun())
   |> add_server("node", servers.node())
@@ -52,6 +55,33 @@ fn workers_init() -> glint.Command(snag.Result(Nil)) {
     |> workers.compatibility_date,
   )
   run_init(workers.runtime(compatibility_date), yes(flags))
+}
+
+fn workers_bindings() -> glint.Command(snag.Result(Nil)) {
+  use <- glint.command_help(
+    "Generate a typed bindings module from wrangler.toml.",
+  )
+  use <- glint.unnamed_args(glint.EqArgs(0))
+  use yes <- glint.flag(yes_flag())
+  use _, _, flags <- glint.command()
+  let assert Ok(yes) = yes(flags) as "--yes has a default value"
+  let confirm = case yes {
+    True -> fn(_question) { True }
+    False -> prompt.confirm
+  }
+  case bindings.run(".", confirm) {
+    Ok(outcome) -> {
+      io.println(command.describe_outcome(outcome))
+      io.println("")
+      io.println("Next steps:")
+      io.println("  " <> ansi.pink("import bindings"))
+      io.println(
+        "  " <> ansi.pink("let env = bindings.from_env(hinoto.context.env)"),
+      )
+      Ok(Nil)
+    }
+    Error(err) -> Error(err)
+  }
 }
 
 fn server_init(runtime: Runtime) -> glint.Command(snag.Result(Nil)) {
