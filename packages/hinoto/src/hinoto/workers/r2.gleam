@@ -148,10 +148,11 @@ pub fn get(bucket: Bucket, key: String) -> Promise(Option(R2ObjectBody))
 @target(javascript)
 /// Stores `value` at `key` and returns the stored object's metadata.
 ///
-/// R2 requires the uploaded stream to have a known length. A
-/// `ReadableStreamBody` whose length is unknown, such as a chunked request
-/// body, is rejected. Buffer it with `body.read_bits` first, or wrap it in a
-/// `FixedLengthStream` when the length is known.
+/// R2 requires the uploaded value to have a known length. Streams without a
+/// known length, such as a chunked `ReadableStreamBody`, are rejected. Pass
+/// buffered data instead (`StringBody` or `BitArrayBody`). A `RequestBody`
+/// can be buffered with `body.read_bits`; for a `ReadableStreamBody`, wrap
+/// the stream in a JS `FixedLengthStream` when its length is known.
 @external(javascript, "./ffi.r2.mjs", "put")
 pub fn put(bucket: Bucket, key: String, value: Body) -> Promise(R2Object)
 
@@ -161,8 +162,9 @@ pub fn put(bucket: Bucket, key: String, value: Body) -> Promise(R2Object)
 ///
 /// Returns `None` when the store did not happen.
 ///
-/// As with `put`, the uploaded stream must have a known length. Buffer unknown
-/// length streams with `body.read_bits` or wrap them in a `FixedLengthStream`.
+/// As with `put`, the uploaded value must have a known length. Buffer a
+/// `RequestBody` with `body.read_bits`, or pass a `StringBody` or
+/// `BitArrayBody`.
 @external(javascript, "./ffi.r2.mjs", "putWithOptions")
 pub fn put_with_options(
   bucket: Bucket,
