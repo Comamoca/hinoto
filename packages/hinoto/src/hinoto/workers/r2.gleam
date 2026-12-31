@@ -147,6 +147,11 @@ pub fn get(bucket: Bucket, key: String) -> Promise(Option(R2ObjectBody))
 
 @target(javascript)
 /// Stores `value` at `key` and returns the stored object's metadata.
+///
+/// R2 requires the uploaded stream to have a known length. A
+/// `ReadableStreamBody` whose length is unknown, such as a chunked request
+/// body, is rejected. Buffer it with `body.read_bits` first, or wrap it in a
+/// `FixedLengthStream` when the length is known.
 @external(javascript, "./ffi.r2.mjs", "put")
 pub fn put(bucket: Bucket, key: String, value: Body) -> Promise(R2Object)
 
@@ -155,6 +160,9 @@ pub fn put(bucket: Bucket, key: String, value: Body) -> Promise(R2Object)
 /// metadata.
 ///
 /// Returns `None` when the store did not happen.
+///
+/// As with `put`, the uploaded stream must have a known length. Buffer unknown
+/// length streams with `body.read_bits` or wrap them in a `FixedLengthStream`.
 @external(javascript, "./ffi.r2.mjs", "putWithOptions")
 pub fn put_with_options(
   bucket: Bucket,

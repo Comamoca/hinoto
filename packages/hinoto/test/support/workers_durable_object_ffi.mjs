@@ -41,7 +41,13 @@ class FakeDurableObjectNamespace {
 
   idFromString(id) {
     this._record(`idFromString:${id}`);
-    if (typeof id !== "string" || !id.startsWith("id:")) {
+    if (typeof id !== "string") {
+      throw new Error(`Invalid Durable Object id: ${id}`);
+    }
+    if (id.startsWith("unique:")) {
+      return new FakeDurableObjectId(id, undefined);
+    }
+    if (!id.startsWith("id:")) {
       throw new Error(`Invalid Durable Object id: ${id}`);
     }
     return new FakeDurableObjectId(id, id.slice(3));

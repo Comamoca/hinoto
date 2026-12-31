@@ -104,6 +104,9 @@ pub fn get_text(ns: KVNamespace, key: String) -> Promise(Option(String))
 
 @target(javascript)
 /// Reads the value of `key` as parsed JSON.
+///
+/// Returns `None` only when the key is absent. A stored JSON `null` is
+/// returned as `Some`, so the two cases stay distinguishable.
 @external(javascript, "./ffi.kv.mjs", "getJson")
 pub fn get_json(ns: KVNamespace, key: String) -> Promise(Option(Dynamic))
 

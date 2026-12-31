@@ -131,6 +131,19 @@ pub fn get_json_decodes_objects_test() -> Promise(Nil) {
 }
 
 @target(javascript)
+pub fn get_json_keeps_stored_null_test() -> Promise(Nil) {
+  let ns = fake_kv()
+  use _ <- promise.await(kv.put(ns, "null", kv.Text("null")))
+  use found <- promise.await(kv.get_json(ns, "null"))
+  let json = case found {
+    Some(value) -> value
+    None -> panic as "expected a stored JSON null to be Some"
+  }
+  assert decode.run(json, decode.optional(decode.string)) == Ok(None)
+  promise.resolve(Nil)
+}
+
+@target(javascript)
 pub fn get_array_buffer_returns_bytes_test() -> Promise(Nil) {
   let ns = fake_kv()
   let bytes = <<1, 2, 3, 255>>

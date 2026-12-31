@@ -170,26 +170,16 @@ class FakeBucket {
       httpMetadata: true,
       customMetadata: true,
     });
+    // A real R2 object body is a single-use stream. One `Response` backs every
+    // reader, so a second read of the same object rejects.
+    const response = new Response(bytes.slice());
     return {
       ...object,
-      async text() {
-        return new TextDecoder().decode(bytes);
-      },
-      async arrayBuffer() {
-        return bytes.slice().buffer;
-      },
-      async json() {
-        return JSON.parse(new TextDecoder().decode(bytes));
-      },
-      async blob() {
-        return new Blob([bytes]);
-      },
-      body: new ReadableStream({
-        start(controller) {
-          controller.enqueue(bytes.slice());
-          controller.close();
-        },
-      }),
+      text: () => response.text(),
+      arrayBuffer: () => response.arrayBuffer(),
+      json: () => response.json(),
+      blob: () => response.blob(),
+      body: response.body,
     };
   }
 

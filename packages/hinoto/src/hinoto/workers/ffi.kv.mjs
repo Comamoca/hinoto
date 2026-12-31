@@ -3,7 +3,7 @@
  */
 
 import { BitArray, List } from "../../../prelude.mjs";
-import { Some } from "../../../gleam_stdlib/gleam/option.mjs";
+import { Some, None } from "../../../gleam_stdlib/gleam/option.mjs";
 import { toUint8Array } from "../body_ffi.mjs";
 import { bindingFromEnv, nullToOption } from "./ffi.mjs";
 import { Text, Bytes, Stream, ListKey, ListResult } from "./kv.mjs";
@@ -17,7 +17,11 @@ export async function getText(ns, key) {
 }
 
 export async function getJson(ns, key) {
-  return nullToOption(await ns.get(key, "json"));
+  const text = await ns.get(key);
+  if (text === null || text === undefined) {
+    return new None();
+  }
+  return new Some(JSON.parse(text));
 }
 
 export async function getArrayBuffer(ns, key) {

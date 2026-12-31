@@ -81,6 +81,18 @@ pub fn id_round_trip_test() {
 }
 
 @target(javascript)
+pub fn unique_id_round_trip_test() {
+  let ns = namespace_from_env()
+  let id = durable_object.new_unique_id(ns)
+  let parsed =
+    durable_object.id_from_string(ns, durable_object.id_to_string(id))
+
+  assert durable_object.id_equals(id, parsed)
+  assert durable_object.id_name(parsed) == None
+  assert durable_object.stub_name(durable_object.get_by_id(ns, parsed)) == None
+}
+
+@target(javascript)
 pub fn id_from_string_invalid_test() {
   let ns = namespace_from_env()
   let message =

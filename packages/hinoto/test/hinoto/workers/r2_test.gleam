@@ -330,6 +330,37 @@ pub fn put_with_options_forwards_all_options_test() -> Promise(Nil) {
 }
 
 @target(javascript)
+pub fn custom_metadata_keeps_proto_key_test() -> Promise(Nil) {
+  let bucket = fake_bucket()
+  let options =
+    r2.PutOptions(
+      http_metadata: r2.HttpMetadata(
+        content_type: None,
+        content_language: None,
+        content_disposition: None,
+        content_encoding: None,
+        cache_control: None,
+        cache_expiry: None,
+      ),
+      custom_metadata: [#("__proto__", "value"), #("a", "1")],
+      storage_class: None,
+    )
+
+  use _ <- promise_await(r2.put_with_options(
+    bucket,
+    "k",
+    body.StringBody("hello"),
+    options,
+  ))
+  use maybe <- promise_await(r2.head(bucket, "k"))
+  let assert Some(object) = maybe
+
+  assert list.contains(object.custom_metadata, #("__proto__", "value"))
+  assert list.contains(object.custom_metadata, #("a", "1"))
+  promise.resolve(Nil)
+}
+
+@target(javascript)
 pub fn put_with_options_omits_unset_options_test() -> Promise(Nil) {
   let bucket = fake_bucket()
 
@@ -478,7 +509,16 @@ pub fn get_body_methods_test() -> Promise(Nil) {
   let assert Some(text_object) = maybe_text
   use text <- promise_await(r2.body_text(text_object))
   text |> should.equal("hello world")
-  use bits <- promise_await(r2.body_array_buffer(text_object))
+  use second_read <- promise_await(
+    settle(fn() { r2.body_array_buffer(text_object) }),
+  )
+  case second_read {
+    Error(_) -> Nil
+    Ok(_) -> panic as "expected reading a consumed R2 body to reject"
+  }
+  use maybe_text_again <- promise_await(r2.get(bucket, "text"))
+  let assert Some(text_object_again) = maybe_text_again
+  use bits <- promise_await(r2.body_array_buffer(text_object_again))
   bits |> should.equal(<<"hello world":utf8>>)
   text_object
   |> r2.body_object

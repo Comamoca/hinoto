@@ -97,11 +97,9 @@ function httpMetadataToJs(metadata) {
 function customMetadataToJs(metadata) {
   const entries = metadata.toArray();
   if (entries.length === 0) return null;
-  const result = {};
-  for (const entry of entries) {
-    result[entry[0]] = entry[1];
-  }
-  return result;
+  // Object.fromEntries defines own properties, so keys such as `__proto__`
+  // are kept instead of hitting the prototype setter.
+  return Object.fromEntries(entries);
 }
 
 function putOptionsToJs(options) {
