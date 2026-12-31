@@ -238,11 +238,10 @@ export function doUpgradeWebSocket(hinoto, handler, initial_state) {
   wss.handleUpgrade(incoming, socket, head, (ws) => {
     const wrapped = wrapWebSocket(ws);
 
-    ws.on("open", () => {
-      Promise.resolve(handler.on_open(wrapped, state, env))
-        .then(new_state => { state = new_state; })
-        .catch(err => console.error("WebSocket on_open error:", err));
-    });
+    // A server-side `ws` socket is already open, so it never emits "open".
+    Promise.resolve(handler.on_open(wrapped, state, env))
+      .then(new_state => { state = new_state; })
+      .catch(err => console.error("WebSocket on_open error:", err));
 
     ws.on("message", (data, isBinary) => {
       const wrapped = wrapWebSocket(ws);
