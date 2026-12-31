@@ -24,36 +24,14 @@ pub fn main() {
   })
 }
 
-/// A route of the key-value store.
-pub type Route {
-  /// `GET /`
-  Home
-  /// `GET /keys`
-  Keys
-  /// `GET`, `PUT` or `DELETE /:key`
-  Entry(key: String)
-  /// Any other path
-  NotFound
-}
-
-/// Classifies request path segments into a route.
-pub fn route(segments: List(String)) -> Route {
-  case segments {
-    [] -> Home
-    ["keys"] -> Keys
-    [key] -> Entry(key)
-    _ -> NotFound
-  }
-}
-
 /// Builds the request handler for the given Workers `env`.
 pub fn handler(env: Env) {
   fn(req: Request(Body)) -> Promise(Response(Body)) {
-    case route(request.path_segments(req)) {
-      Home -> text_response(200, usage()) |> promise.resolve
-      Keys -> list_keys(env)
-      Entry(key) -> handle_entry(env, req.method, key, req.body)
-      NotFound -> text_response(404, "Not Found") |> promise.resolve
+    case request.path_segments(req) {
+      [] -> text_response(200, usage()) |> promise.resolve
+      ["keys"] -> list_keys(env)
+      [key] -> handle_entry(env, req.method, key, req.body)
+      _ -> text_response(404, "Not Found") |> promise.resolve
     }
   }
 }

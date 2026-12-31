@@ -1,22 +1,94 @@
+import gleam/http
+import gleam/http/request.{type Request}
+import gleam/http/response.{type Response}
+import gleam/javascript/promise.{type Promise, await}
 import gleeunit
+import hinoto/body.{type Body, EmptyBody, StringBody}
+import hinoto/runtime/workers.{type Env}
 import workers_kv
+
+@external(javascript, "./test_ffi.mjs", "fakeEnv")
+fn fake_env() -> Env
 
 pub fn main() -> Nil {
   gleeunit.main()
 }
 
-pub fn route_home_test() {
-  assert workers_kv.route([]) == workers_kv.Home
+fn req(method: http.Method, path: String) -> Request(Body) {
+  request.new()
+  |> request.set_method(method)
+  |> request.set_path(path)
+  |> request.set_body(EmptyBody)
 }
 
-pub fn route_keys_test() {
-  assert workers_kv.route(["keys"]) == workers_kv.Keys
+fn body_text(response: Response(Body)) -> String {
+  case response.body {
+    StringBody(text) -> text
+    _ -> ""
+  }
 }
 
-pub fn route_entry_test() {
-  assert workers_kv.route(["greeting"]) == workers_kv.Entry("greeting")
+pub fn home_test() -> Promise(Nil) {
+  let env = fake_env()
+  use res <- await(workers_kv.handler(env)(req(http.Get, "/")))
+  assert res.status == 200
+  promise.resolve(Nil)
 }
 
-pub fn route_not_found_test() {
-  assert workers_kv.route(["a", "b"]) == workers_kv.NotFound
+pub fn put_get_delete_test() -> Promise(Nil) {
+  let env = fake_env()
+
+  use put_res <- await(workers_kv.handler(env)(
+    req(http.Put, "/greeting") |> request.set_body(StringBody("hello")),
+  ))
+  assert put_res.status == 201
+
+  use get_res <- await(workers_kv.handler(env)(req(http.Get, "/greeting")))
+  assert get_res.status == 200
+  assert body_text(get_res) == "hello"
+
+  use delete_res <- await(
+    workers_kv.handler(env)(req(http.Delete, "/greeting")),
+  )
+  assert delete_res.status == 204
+
+  use missing_res <- await(workers_kv.handler(env)(req(http.Get, "/greeting")))
+  assert missing_res.status == 404
+
+  promise.resolve(Nil)
+}
+
+pub fn missing_key_test() -> Promise(Nil) {
+  let env = fake_env()
+  use res <- await(workers_kv.handler(env)(req(http.Get, "/missing")))
+  assert res.status == 404
+  promise.resolve(Nil)
+}
+
+pub fn list_keys_test() -> Promise(Nil) {
+  let env = fake_env()
+  use _ <- await(workers_kv.handler(env)(
+    req(http.Put, "/a") |> request.set_body(StringBody("1")),
+  ))
+  use _ <- await(workers_kv.handler(env)(
+    req(http.Put, "/b") |> request.set_body(StringBody("2")),
+  ))
+  use res <- await(workers_kv.handler(env)(req(http.Get, "/keys")))
+  assert res.status == 200
+  assert body_text(res) == "a\nb"
+  promise.resolve(Nil)
+}
+
+pub fn method_not_allowed_test() -> Promise(Nil) {
+  let env = fake_env()
+  use res <- await(workers_kv.handler(env)(req(http.Post, "/greeting")))
+  assert res.status == 405
+  promise.resolve(Nil)
+}
+
+pub fn nested_path_not_found_test() -> Promise(Nil) {
+  let env = fake_env()
+  use res <- await(workers_kv.handler(env)(req(http.Get, "/a/b")))
+  assert res.status == 404
+  promise.resolve(Nil)
 }
