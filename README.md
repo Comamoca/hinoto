@@ -175,6 +175,7 @@ Modules under `hinoto/workers` wrap the bindings on `env`. Each service has its 
 import gleam/http/response
 import gleam/javascript/promise
 import gleam/option
+import hinoto
 import hinoto/body
 import hinoto/runtime/workers
 import hinoto/workers/kv
@@ -183,7 +184,7 @@ pub fn main() {
   use hinoto <- workers.serve
   let env = hinoto.context.env
 
-  use hinoto <- promise.await(hinoto.handle(fn(_req) {
+  use hinoto <- promise.await(hinoto.handle(hinoto, fn(_req) {
     let ns = kv.from_env(env, "KV")
     use value <- promise.await(kv.get_text(ns, "greeting"))
     response.new(200)

@@ -91,13 +91,17 @@ pub fn handler(env: Env) {
 
 fn kv_round_trip(env: Env) -> Promise(Response(Body)) {
   let namespace = kv.from_env(env, "KV")
-  use _ <- promise.await(kv.put(
-    namespace,
-    "greeting",
-    kv.Text("Hello from KV!"),
-  ))
-  use value <- promise.await(kv.get_text(namespace, "greeting"))
-  create_response(200, option.unwrap(value, "missing key")) |> promise.resolve
+  // Read first so repeated requests do not rewrite the key. KV allows one
+  // write per second for each key.
+  use existing <- promise.await(kv.get_text(namespace, "greeting"))
+  case existing {
+    Some(value) -> create_response(200, value) |> promise.resolve
+    None -> {
+      let greeting = "Hello from KV!"
+      use _ <- promise.await(kv.put(namespace, "greeting", kv.Text(greeting)))
+      create_response(200, greeting) |> promise.resolve
+    }
+  }
 }
 
 fn r2_round_trip(env: Env) -> Promise(Response(Body)) {

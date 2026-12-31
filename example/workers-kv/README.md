@@ -26,10 +26,13 @@ curl -X DELETE http://localhost:8787/greeting
 | Route | Description |
 | --- | --- |
 | `GET /` | Usage |
-| `GET /keys` | List keys |
+| `GET /keys` | List all keys (reserved path) |
 | `GET /:key` | Read a value |
 | `PUT /:key` | Store the request body as text |
 | `DELETE /:key` | Delete a key |
+
+`/keys` is reserved, so it cannot be used as a key name, and only `GET` is
+accepted on it.
 
 ## How it works
 

@@ -4,7 +4,7 @@ import gleam/http/request.{type Request}
 import gleam/http/response.{type Response}
 import gleam/javascript/promise.{type Promise, await}
 import gleam/list
-import gleam/option.{None, Some}
+import gleam/option.{type Option, None, Some}
 import gleam/string
 import hinoto.{type Hinoto}
 import hinoto/body.{type Body, StringBody}
@@ -30,7 +30,7 @@ pub fn handler(env: bindings.Bindings) {
   fn(req: Request(Body)) -> Promise(Response(Body)) {
     case request.path_segments(req) {
       [] -> text_response(200, usage()) |> promise.resolve
-      ["keys"] -> list_keys(env)
+      ["keys"] -> handle_keys(env, req.method)
       [key] -> handle_entry(env, req.method, key, req.body)
       _ -> text_response(404, "Not Found") |> promise.resolve
     }
@@ -75,6 +75,16 @@ fn put_entry(
   }
 }
 
+fn handle_keys(
+  env: bindings.Bindings,
+  method: http.Method,
+) -> Promise(Response(Body)) {
+  case method {
+    http.Get -> list_keys(env)
+    _ -> text_response(405, "Method Not Allowed") |> promise.resolve
+  }
+}
+
 fn delete_entry(ns: kv.KVNamespace, key: String) -> Promise(Response(Body)) {
   use _ <- await(kv.delete(ns, key))
   response.new(204)
@@ -83,9 +93,22 @@ fn delete_entry(ns: kv.KVNamespace, key: String) -> Promise(Response(Body)) {
 }
 
 fn list_keys(env: bindings.Bindings) -> Promise(Response(Body)) {
-  use result <- await(kv.list(env.kv, kv.default_list_options()))
-  let names = list.map(result.keys, fn(key) { key.name })
+  use names <- await(list_all_keys(env.kv, None, []))
   text_response(200, string.join(names, "\n")) |> promise.resolve
+}
+
+fn list_all_keys(
+  ns: kv.KVNamespace,
+  cursor: Option(String),
+  names: List(String),
+) -> Promise(List(String)) {
+  let options = kv.ListOptions(prefix: None, limit: None, cursor: cursor)
+  use result <- await(kv.list(ns, options))
+  let names = list.append(names, list.map(result.keys, fn(key) { key.name }))
+  case result.list_complete, result.cursor {
+    False, Some(next) -> list_all_keys(ns, Some(next), names)
+    _, _ -> promise.resolve(names)
+  }
 }
 
 fn text_response(status: Int, text: String) -> Response(Body) {
@@ -99,7 +122,7 @@ fn usage() -> String {
     [
       "KV store example",
       "",
-      "GET    /keys    list keys",
+      "GET    /keys    list all keys (reserved path)",
       "GET    /:key    read a value",
       "PUT    /:key    store the request body as text",
       "DELETE /:key    delete a key",
