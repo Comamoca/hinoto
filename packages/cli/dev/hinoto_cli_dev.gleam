@@ -14,11 +14,18 @@ pub const templates_directory = "templates"
 pub const output_file = "src/hinoto/cli/templates.gleam"
 
 pub fn main() -> Nil {
-  let assert Ok(module) = generate(templates_directory)
-    as "Failed to read the templates, run this in packages/cli"
-  let assert Ok(Nil) = simplifile.write(output_file, module)
-    as "Failed to write the generated module"
+  let assert Ok(Nil) = run(templates_directory, output_file)
+    as "Failed to write the generated module, run this in packages/cli"
   io.println("Generated " <> output_file)
+}
+
+/// Writes the module for the files under `directory` to `output`.
+pub fn run(
+  directory: String,
+  output: String,
+) -> Result(Nil, simplifile.FileError) {
+  use module <- result.try(generate(directory))
+  simplifile.write(output, module)
 }
 
 /// The source of a module with one constant per file under `directory`.

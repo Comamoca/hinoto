@@ -37,6 +37,29 @@ pub fn embedded_constants_equal_template_files_test() {
   )
 }
 
+pub fn run_writes_the_generated_module_test() {
+  use dir <- temporary.create(temporary.directory())
+  let templates = filepath.join(dir, "templates")
+  let assert Ok(Nil) =
+    simplifile.create_directory_all(filepath.join(templates, "a"))
+  let assert Ok(Nil) =
+    simplifile.write(filepath.join(templates, "a/b.js"), "say(\"hi\");\n")
+  let output = filepath.join(dir, "templates.gleam")
+
+  assert hinoto_cli_dev.run(templates, output) == Ok(Nil)
+  assert simplifile.read(output)
+    == Ok(hinoto_cli_dev.render([File("a/b.js", "say(\"hi\");\n")]))
+}
+
+pub fn run_missing_templates_writes_nothing_test() {
+  use dir <- temporary.create(temporary.directory())
+  let output = filepath.join(dir, "templates.gleam")
+
+  assert hinoto_cli_dev.run(filepath.join(dir, "missing"), output)
+    == Error(simplifile.Enoent)
+  assert simplifile.read(output) == Error(simplifile.Enoent)
+}
+
 pub fn generate_lists_nested_files_in_order_test() {
   let assert Ok(Nil) = {
     use dir <- temporary.create(temporary.directory())
