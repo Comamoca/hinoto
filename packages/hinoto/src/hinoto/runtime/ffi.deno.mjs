@@ -176,10 +176,9 @@ export function upgradeWebSocket(req, handler, initial_state, ctx) {
       .catch(err => console.error("WebSocket on_close error:", err));
   });
 
+  // "close" always follows "error", so `on_close` is left to the listener above.
   socket.addEventListener("error", event => {
     console.error("WebSocket error:", event);
-    Promise.resolve(handler.on_close(wrapped, state, ctx))
-      .catch(err => console.error("WebSocket on_close error:", err));
   });
 
   return response;

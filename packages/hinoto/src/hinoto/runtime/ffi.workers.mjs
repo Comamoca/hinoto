@@ -217,12 +217,6 @@ export function upgradeWebSocket(req, handler, initial_state, ctx) {
   let state = initial_state;
   const socket = wrapWebSocket(server);
 
-  server.addEventListener("open", () => {
-    Promise.resolve(handler.on_open(socket, state, ctx))
-      .then(new_state => { state = new_state; })
-      .catch(err => console.error("WebSocket on_open error:", err));
-  });
-
   server.addEventListener("message", event => {
     const message = toWebSocketMessage(event);
     Promise.resolve(handler.on_message(socket, state, ctx, message))
@@ -230,16 +224,31 @@ export function upgradeWebSocket(req, handler, initial_state, ctx) {
       .catch(err => console.error("WebSocket on_message error:", err));
   });
 
-  server.addEventListener("close", () => {
+  // Workers can emit "error" after "close", so `on_close` is guarded.
+  let closed = false;
+  const close = () => {
+    if (closed) return;
+    closed = true;
     Promise.resolve(handler.on_close(socket, state, ctx))
-      .catch(err => console.error("WebSocket on_close error:", err));
-  });
+      .catch(err => console.error("WebSocket on_close error:", err))
+      // Workers does not answer a close frame by itself. Without this the
+      // client waits for the closing handshake. Closing twice does nothing.
+      .then(() => server.close());
+  };
+
+  server.addEventListener("close", close);
 
   server.addEventListener("error", event => {
-    console.error("WebSocket error:", event);
-    Promise.resolve(handler.on_close(socket, state, ctx))
-      .catch(err => console.error("WebSocket on_close error:", err));
+    // Losing the connection after the close is not a failure.
+    if (!closed) console.error("WebSocket error:", event);
+    close();
   });
+
+  // `accept` opens the socket, so the server side never emits "open".
+  Promise.resolve()
+    .then(() => handler.on_open(socket, state, ctx))
+    .then(new_state => { state = new_state; })
+    .catch(err => console.error("WebSocket on_open error:", err));
 
   return new Response(null, { status: 101, webSocket: client });
 }

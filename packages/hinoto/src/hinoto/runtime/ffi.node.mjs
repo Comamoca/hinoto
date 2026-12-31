@@ -264,11 +264,9 @@ export function doUpgradeWebSocket(hinoto, handler, initial_state) {
         .catch(err => console.error("WebSocket on_close error:", err));
     });
 
+    // "close" always follows "error", so `on_close` is left to the listener above.
     ws.on("error", (error) => {
       console.error("WebSocket error:", error);
-      const wrapped = wrapWebSocket(ws);
-      Promise.resolve(handler.on_close(wrapped, state, env))
-        .catch(err => console.error("WebSocket on_close error:", err));
     });
   });
 
