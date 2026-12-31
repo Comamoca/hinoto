@@ -38,9 +38,12 @@ binding = \"DISPATCHER\"
 namespace = \"my-dispatch-namespace\"
 "
 
+/// Words the Gleam compiler rejects as a field name, including the ones it
+/// only reserves for future use.
 const keywords = [
-  "as", "assert", "case", "const", "echo", "else", "fn", "if", "import", "let",
-  "opaque", "panic", "pub", "todo", "type", "use",
+  "auto", "delegate", "derive", "implement", "macro", "test", "as", "assert",
+  "case", "const", "echo", "else", "fn", "if", "import", "let", "opaque",
+  "panic", "pub", "todo", "type", "use",
 ]
 
 pub fn parse_all_services_test() {
@@ -93,6 +96,12 @@ pub fn field_name_test() {
   assert bindings.field_name("type") == "type_"
   assert bindings.field_name("") == "binding"
   assert bindings.field_name("__") == "binding"
+}
+
+pub fn field_name_escapes_every_reserved_word_test() {
+  list.each(keywords, fn(word) {
+    assert bindings.field_name(string.uppercase(word)) == word <> "_"
+  })
 }
 
 pub fn module_source_test() {

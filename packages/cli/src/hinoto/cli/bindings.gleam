@@ -354,9 +354,12 @@ fn starts_with_digit(text: String) -> Bool {
   })
 }
 
+/// Words that cannot be a field name, including the ones Gleam only reserves
+/// for future use (`auto`, `test` and so on).
 const keywords = [
-  "as", "assert", "case", "const", "echo", "else", "fn", "if", "import", "let",
-  "opaque", "panic", "pub", "todo", "type", "use",
+  "auto", "delegate", "derive", "implement", "macro", "test", "as", "assert",
+  "case", "const", "echo", "else", "fn", "if", "import", "let", "opaque",
+  "panic", "pub", "todo", "type", "use",
 ]
 
 fn describe_parse_error(err: tom.ParseError) -> String {
