@@ -15,3 +15,6 @@ Example of using Hinoto with Deno runtime.
 
 ### 4. [Bun Server](./bun_server/)
 Demonstrates Hinoto integration with Bun runtime.
+
+### 5. [Cloudflare Workers KV Store](./workers-kv/)
+A minimal KV-backed key-value store with a single binding and a short setup.
