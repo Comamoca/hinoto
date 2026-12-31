@@ -1,0 +1,3 @@
+package = "hinoto"
+kind = "Added"
+body = "`hinoto/workers/service` gives access to service bindings and dynamic dispatch namespaces from `env` (`from_env`, `dispatch_from_env`, `dispatch_get`, `dispatch_get_with_props`, `fetch`)."
