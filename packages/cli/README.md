@@ -92,8 +92,9 @@ gleam run -m birdie
 ```
 
 The files `init` writes come from `templates/`. After changing one, run
-`gleam dev` to embed it in `src/hinoto/cli/templates.gleam`, and commit both.
-The tests fail if they differ.
+`gleam dev` (or `./dev/embed-templates` from the repository root) to embed it
+in `src/hinoto/cli/templates.gleam`, and commit both. The tests fail if they
+differ.
 
 Placeholders are written as `{{name}}`. `.gleam` templates must stay valid
 Gleam for `gleam format`, so they use a plain name such as `runtime_module`.
