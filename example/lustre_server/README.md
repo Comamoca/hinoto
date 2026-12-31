@@ -10,5 +10,8 @@ gleam run
 Open <http://localhost:3000/> and click the buttons. Each browser connection
 starts its own Lustre component runtime.
 
-The WebSocket handler is the same on every runtime. Swap
-`hinoto/runtime/node` for `deno`, `bun` or `workers` to run it elsewhere.
+The WebSocket handler and the route code are the same on every runtime. To run
+it on Deno or Bun, swap `hinoto/runtime/node` for `deno` or `bun`; their
+contexts are `Nil`, so `node.NodeEnv` becomes `Nil`. Cloudflare Workers has no
+`handler` or `start_server`, so the entry point is
+[`example/server_component`](../server_component) instead.

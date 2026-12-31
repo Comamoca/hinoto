@@ -49,8 +49,15 @@ pub fn app() -> lustre.App(Nil, Int, Message) {
 
 ## Use with a JavaScript runtime
 
-The handler is the same on Node.js, Deno, Bun and Cloudflare Workers. Only the
-runtime module changes.
+The WebSocket handler and the routes are the same on Node.js, Deno, Bun and
+Cloudflare Workers. The server around them differs: Deno and Bun use a `Nil`
+context and a `nil`-typed handler, Cloudflare Workers uses a `WorkersContext`
+and starts with `workers.serve` instead of `handler` and `start_server`. See
+[the Workers example](https://github.com/Comamoca/hinoto/tree/main/example/server_component)
+for its entry point.
+
+The code below runs on Node.js. Swap `hinoto/runtime/node` for `deno` or `bun`
+to run it there.
 
 ```gleam
 import counter
@@ -155,8 +162,8 @@ pub fn main() {
 - `websocket_handler(component)` returns a `WebSocketHandler` on JavaScript and
   a `SyncWebSocketHandler` on Erlang. The initial state is `None`. The handler
   starts the component when the connection opens, forwards DOM events to it,
-  forwards patches to the client, and shuts the component down when the
-  connection closes.
+  forwards patches to the client, and deregisters it when the connection
+  closes, which runs `on_disconnect`. On Erlang the runtime process then stops.
 - `sync_websocket_handler(component)` is the synchronous handler behind
   `websocket_handler`. Use it directly only if you need a sync handler on
   JavaScript.
