@@ -249,7 +249,7 @@ node.upgrade_websocket(ctx, server_component.websocket_handler(component), None)
 hinoto_mist.app_upgrade_websocket(ctx, server_component.websocket_handler(component), None)
 ```
 
-See [`example/lustre_server`](./example/lustre_server) for a complete example.
+See [`example/lustre_server`](./example/lustre_server) (Node.js) and [`example/server_component`](./example/server_component) (Cloudflare Workers) for complete examples.
 
 ## ⚠️ Request body types
 
