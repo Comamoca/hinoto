@@ -54,6 +54,24 @@ them without asking (for example in CI).
 `compatibility_date` in `wrangler.toml` defaults to today (UTC). Use
 `workers init --compatibility-date=YYYY-MM-DD` to pin another date.
 
+### Cloudflare Workers bindings
+
+`workers bindings` reads `wrangler.toml` and writes `src/bindings.gleam` with a
+`Bindings` record, so bindings are read with dot access:
+
+```sh
+gleam run -m hinoto/cli -- workers bindings
+```
+
+```gleam
+import bindings
+
+let env = bindings.from_env(hinoto.context.env)
+use value <- promise.await(kv.get_text(env.kv, "greeting"))
+```
+
+Re-run the command after changing `wrangler.toml`.
+
 Run `gleam run -m hinoto/cli -- --help` to list all commands. The CLI runs on
 both the Erlang and JavaScript targets.
 
@@ -72,6 +90,14 @@ gleam test --target erlang
 # Review changed snapshots of the generated files
 gleam run -m birdie
 ```
+
+The files `init` writes come from `templates/`. After changing one, run
+`gleam dev` (or `./dev/embed-templates` from the repository root) to embed it
+in `src/hinoto/cli/templates.gleam`, and commit both. The tests fail if they
+differ.
+
+Placeholders are written as `{{name}}`. `.gleam` templates must stay valid
+Gleam for `gleam format`, so they use a plain name such as `runtime_module`.
 
 ## 📜 License
 

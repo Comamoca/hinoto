@@ -1,0 +1,3 @@
+package = "hinoto"
+kind = "Breaking"
+body = "`workers.WorkersContext` is now a record with the fields `env` and `execution`. Type annotations stay the same. Code that passes `hinoto.context` to its own FFI as the Workers `ctx` object must pass `hinoto.context.execution` instead."

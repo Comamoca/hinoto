@@ -26,6 +26,7 @@ gleeunit = ">= 1.0.0 and < 2.0.0"
 birdie = ">= 2.0.3 and < 3.0.0"
 temporary = ">= 1.0.0 and < 2.0.0"
 glinter = ">= 2.19.2 and < 3.0.0"
+metamon = ">= 0.23.0 and < 1.0.0"
 
 [tools.glinter]
 include = ["src/"]

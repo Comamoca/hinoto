@@ -99,7 +99,7 @@ fn is_written(outcome: scaffold.Outcome) -> Bool {
   }
 }
 
-fn describe_outcome(outcome: scaffold.Outcome) -> String {
+pub fn describe_outcome(outcome: scaffold.Outcome) -> String {
   case outcome {
     Written(path) -> "📝 Wrote " <> path
     Skipped(path) -> "⏭️ Kept existing " <> path

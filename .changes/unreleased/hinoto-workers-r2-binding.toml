@@ -1,0 +1,3 @@
+package = "hinoto"
+kind = "Added"
+body = "`hinoto/workers/r2` gives access to R2 buckets from `env` (`from_env`, `head`, `get`, `put`, `put_with_options`, `delete`, `delete_many`, `list`, and body readers)."

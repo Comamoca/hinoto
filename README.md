@@ -143,6 +143,80 @@ pub fn handler(req) {
 }
 ```
 
+Pass all three `fetch` arguments to the handler in the entry point (`src/index.js`):
+
+```js
+import { main } from "./my_app.mjs";
+
+const handler = main();
+
+export default {
+  async fetch(req, env, ctx) {
+    return await handler(req, env, ctx);
+  },
+};
+```
+
+`env` and `ctx` are then available as `hinoto.context.env` and `hinoto.context.execution`.
+
+#### Workers bindings
+
+Modules under `hinoto/workers` wrap the bindings on `env`. Each service has its own module and takes the binding name from your Wrangler configuration:
+
+| Module | Binding | Main functions |
+| --- | --- | --- |
+| `hinoto/workers/kv` | KV namespace | `from_env`, `get_text`, `get_json`, `get_array_buffer`, `get_stream`, `put`, `put_with_options`, `delete`, `list` |
+| `hinoto/workers/r2` | R2 bucket | `from_env`, `head`, `get`, `put`, `put_with_options`, `delete`, `delete_many`, `list`, `body_text`, `body_array_buffer`, `body_json`, `body_blob`, `body_object` |
+| `hinoto/workers/durable_object` | Durable Object namespace | `from_env`, `id_from_name`, `id_from_string`, `new_unique_id`, `id_to_string`, `id_equals`, `id_name`, `get_by_id`, `get_by_name`, `jurisdiction`, `stub_id`, `stub_name`, `fetch` |
+| `hinoto/workers/ai` | Workers AI | `from_env`, `run`, `run_stream` |
+| `hinoto/workers/service` | Service binding, dispatch namespace | `from_env`, `dispatch_from_env`, `dispatch_get`, `dispatch_get_with_props`, `fetch` |
+
+```gleam
+import gleam/http/response
+import gleam/javascript/promise
+import gleam/option
+import hinoto
+import hinoto/body
+import hinoto/runtime/workers
+import hinoto/workers/kv
+
+pub fn main() {
+  use hinoto <- workers.serve
+  let env = hinoto.context.env
+
+  use hinoto <- promise.await(hinoto.handle(hinoto, fn(_req) {
+    let ns = kv.from_env(env, "KV")
+    use value <- promise.await(kv.get_text(ns, "greeting"))
+    response.new(200)
+    |> response.set_body(body.StringBody(option.unwrap(value, "missing")))
+    |> promise.resolve
+  }))
+
+  promise.resolve(hinoto)
+}
+```
+
+All modules are JavaScript-only. `from_env` throws when the binding is not configured, and rejected promises propagate unchanged.
+
+#### Typed bindings
+
+`hinoto/cli` can generate a `Bindings` record from `wrangler.toml`, so binding names live in one place and are read with dot access:
+
+```sh
+gleam run -m hinoto/cli workers bindings
+```
+
+It writes `src/bindings.gleam`, which you can use like this:
+
+```gleam
+import bindings
+
+let env = bindings.from_env(hinoto.context.env)
+use value <- promise.await(kv.get_text(env.kv, "greeting"))
+```
+
+Re-run the command after changing `wrangler.toml`.
+
 ### Mist (Erlang)
 
 Handlers have the same shape as on JavaScript, but without promises:

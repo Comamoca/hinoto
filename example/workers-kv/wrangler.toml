@@ -1,0 +1,13 @@
+name = "workers-kv"
+main = "build/dev/javascript/workers_kv/index.js"
+compatibility_date = "2024-09-23"
+
+[build]
+command = "gleam build --no-print-progress"
+
+# Local development works with this placeholder id.
+# For deployment, create a namespace with `wrangler kv namespace create KV`
+# and replace the id below with the one it prints.
+[[kv_namespaces]]
+binding = "KV"
+id = "00000000000000000000000000000000"

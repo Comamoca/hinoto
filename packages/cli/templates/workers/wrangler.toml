@@ -1,0 +1,6 @@
+name = "{{name}}"
+main = "build/dev/javascript/{{name}}/index.js"
+compatibility_date = "{{compatibility_date}}"
+
+[build]
+command = "gleam build --target javascript --no-print-progress"

@@ -1,0 +1,3 @@
+package = "hinoto"
+kind = "Added"
+body = "`hinoto/workers/durable_object` gives access to Durable Object namespaces and stubs from `env` (`from_env`, `id_from_name`, `id_from_string`, `new_unique_id`, `get_by_id`, `get_by_name`, `jurisdiction`, `fetch`)."

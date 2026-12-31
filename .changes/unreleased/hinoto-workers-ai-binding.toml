@@ -1,0 +1,3 @@
+package = "hinoto"
+kind = "Added"
+body = "`hinoto/workers/ai` gives access to Workers AI from `env` (`from_env`, `run`, `run_stream`)."

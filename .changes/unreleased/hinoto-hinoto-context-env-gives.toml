@@ -1,0 +1,3 @@
+package = "hinoto"
+kind = "Added"
+body = "`hinoto.context.env` gives access to the Workers `env` object, which holds bindings, variables and secrets."

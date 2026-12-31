@@ -1,0 +1,3 @@
+package = "hinoto_cli"
+kind = "Added"
+body = "`hinoto/cli workers bindings` generates a typed `Bindings` record from `wrangler.toml`, so bindings are read with dot access (`env.kv`)."

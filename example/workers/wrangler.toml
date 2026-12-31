@@ -1,9 +1,25 @@
 name = "workers"
 main = "build/dev/javascript/workers/index.js"
-compatibility_date = "2023-09-22"
+compatibility_date = "2024-09-23"
 
 [build]
 command = "gleam build --no-print-progress"
 
 [vars]
 TEST_ENV = "test env"
+
+[[kv_namespaces]]
+binding = "KV"
+id = "00000000000000000000000000000000"
+
+[[r2_buckets]]
+binding = "R2"
+bucket_name = "example-r2"
+
+[[durable_objects.bindings]]
+name = "COUNTER"
+class_name = "Counter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Counter"]

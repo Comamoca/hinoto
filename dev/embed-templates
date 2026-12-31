@@ -1,0 +1,10 @@
+#!/usr/bin/env sh
+# Regenerates packages/cli/src/hinoto/cli/templates.gleam from
+# packages/cli/templates/.
+#
+# The generator is a Gleam module in packages/cli/dev, which `gleam dev` only
+# runs inside the package it belongs to.
+set -eu
+
+cd "$(dirname "$0")/../packages/cli"
+exec gleam dev

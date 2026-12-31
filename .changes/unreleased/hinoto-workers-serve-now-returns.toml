@@ -1,0 +1,3 @@
+package = "hinoto"
+kind = "Breaking"
+body = "`workers.serve` now returns a function that takes `(req, env, ctx)` instead of `(req, ctx)`. In `src/index.js`, change `handler(req, ctx)` to `handler(req, env, ctx)`. The compiler cannot detect the old call, because it is written in JavaScript."

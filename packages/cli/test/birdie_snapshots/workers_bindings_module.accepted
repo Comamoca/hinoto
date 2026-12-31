@@ -1,0 +1,36 @@
+---
+version: 2.0.3
+title: workers bindings module
+---
+//// Bindings generated from wrangler.toml by `hinoto/cli workers bindings`.
+//// Re-run the command after changing wrangler.toml.
+
+import hinoto/runtime/workers.{type Env}
+import hinoto/workers/ai
+import hinoto/workers/durable_object
+import hinoto/workers/kv
+import hinoto/workers/r2
+import hinoto/workers/service
+
+pub type Bindings {
+  Bindings(
+    kv: kv.KVNamespace,
+    r2: r2.Bucket,
+    counter: durable_object.DurableObjectNamespace,
+    ai: ai.Ai,
+    service: service.Fetcher,
+    dispatcher: service.DispatchNamespace,
+  )
+}
+
+pub fn from_env(env: Env) -> Bindings {
+  Bindings(
+    kv: kv.from_env(env, "KV"),
+    r2: r2.from_env(env, "R2"),
+    counter: durable_object.from_env(env, "COUNTER"),
+    ai: ai.from_env(env, "AI"),
+    service: service.from_env(env, "SERVICE"),
+    dispatcher: service.dispatch_from_env(env, "DISPATCHER"),
+  )
+}
+
