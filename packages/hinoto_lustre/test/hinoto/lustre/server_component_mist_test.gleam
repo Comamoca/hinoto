@@ -257,3 +257,25 @@ pub fn close_keeps_on_disconnect_while_the_runtime_is_busy_test() {
   let assert Ok(Nil) = process.receive(disconnected, 2000)
   Nil
 }
+
+@target(erlang)
+pub fn close_keeps_on_disconnect_for_a_named_runtime_test() {
+  let pid_report = process.new_subject()
+  let connected = process.new_subject()
+  let disconnected = process.new_subject()
+  let name = process.new_name("hinoto_lustre_named_component_test")
+  let app =
+    reporting_app(pid_report, connected, disconnected) |> lustre.named(name)
+  let port =
+    start_with(fn(ctx) { routes(ctx, server_component.new(app:, with: Nil)) })
+  let client = connect(port, False)
+  let TextFrame(_mount) = receive_frame(client, 1000)
+  let assert Ok(_pid) = process.receive(pid_report, 1000)
+  let assert Ok(Nil) = process.receive(connected, 1000)
+
+  client_send(client, counter.click_event())
+  client_close(client)
+
+  let assert Ok(Nil) = process.receive(disconnected, 2000)
+  Nil
+}

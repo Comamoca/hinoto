@@ -10,9 +10,9 @@
 %% update does not hold up closing the socket, and no timeout can cut the wait
 %% short.
 %%
-%% Returns whether it took over the shutdown. A runtime that is not a plain
-%% subject, such as a named one, cannot be watched, so the caller sends the
-%% shutdown itself.
+%% Returns whether it took over the shutdown. A runtime that cannot be found,
+%% for example a name that is not registered, cannot be watched, so the caller
+%% sends the shutdown itself.
 shutdown_when_idle(Runtime, Shutdown) ->
     case runtime_pid(Runtime) of
         undefined ->
@@ -25,12 +25,24 @@ shutdown_when_idle(Runtime, Shutdown) ->
             true
     end.
 
-runtime_pid({subject, Pid, _Tag}) -> Pid;
-runtime_pid(_) -> undefined.
+runtime_pid({subject, Pid, _Tag}) ->
+    Pid;
+runtime_pid({named_subject, Name}) ->
+    erlang:whereis(Name);
+runtime_pid(_) ->
+    undefined.
 
 send({subject, Pid, Tag}, Message) ->
     Pid ! {Tag, Message},
-    nil.
+    nil;
+send({named_subject, Name}, Message) ->
+    case erlang:whereis(Name) of
+        Pid when is_pid(Pid) ->
+            Pid ! {Name, Message},
+            nil;
+        _ ->
+            nil
+    end.
 
 %% A runtime in `waiting` with an empty mailbox has handled every message it
 %% had, including the `on_disconnect` update. Both conditions matter: a runtime
