@@ -217,29 +217,48 @@ export function upgradeWebSocket(req, handler, initial_state, ctx) {
   let state = initial_state;
   const socket = wrapWebSocket(server);
 
-  server.addEventListener("open", () => {
-    Promise.resolve(handler.on_open(socket, state, ctx))
+  // Callbacks run one after another, so an asynchronous `on_open` finishes
+  // before messages and the close are dispatched. A synchronous throw is
+  // reported like a rejected promise and leaves the queue usable.
+  let queue = Promise.resolve();
+  const enqueueNextState = (call, name) => {
+    queue = queue
+      .then(call)
       .then(new_state => { state = new_state; })
-      .catch(err => console.error("WebSocket on_open error:", err));
-  });
+      .catch(err => console.error(`WebSocket ${name} error:`, err));
+  };
 
   server.addEventListener("message", event => {
     const message = toWebSocketMessage(event);
-    Promise.resolve(handler.on_message(socket, state, ctx, message))
-      .then(new_state => { state = new_state; })
-      .catch(err => console.error("WebSocket on_message error:", err));
+    enqueueNextState(
+      () => handler.on_message(socket, state, ctx, message),
+      "on_message",
+    );
   });
 
-  server.addEventListener("close", () => {
-    Promise.resolve(handler.on_close(socket, state, ctx))
-      .catch(err => console.error("WebSocket on_close error:", err));
-  });
+  // Workers can emit "error" after "close", so `on_close` is guarded.
+  let closed = false;
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    queue = queue
+      .then(() => handler.on_close(socket, state, ctx))
+      .catch(err => console.error("WebSocket on_close error:", err))
+      // Workers does not answer a close frame by itself. Without this the
+      // client waits for the closing handshake. Closing twice does nothing.
+      .then(() => server.close());
+  };
+
+  server.addEventListener("close", close);
 
   server.addEventListener("error", event => {
-    console.error("WebSocket error:", event);
-    Promise.resolve(handler.on_close(socket, state, ctx))
-      .catch(err => console.error("WebSocket on_close error:", err));
+    // Losing the connection after the close is not a failure.
+    if (!closed) console.error("WebSocket error:", event);
+    close();
   });
+
+  // `accept` opens the socket, so the server side never emits "open".
+  enqueueNextState(() => handler.on_open(socket, state, ctx), "on_open");
 
   return new Response(null, { status: 101, webSocket: client });
 }

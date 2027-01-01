@@ -15,3 +15,9 @@ Example of using Hinoto with Deno runtime.
 
 ### 4. [Bun Server](./bun_server/)
 Demonstrates Hinoto integration with Bun runtime.
+
+### 5. [Lustre server component on Node.js](./lustre_server/)
+Serves a Lustre server component with `hinoto_lustre` on Node.js.
+
+### 6. [Lustre server component on CloudFlare Workers](./server_component/)
+Serves a Lustre server component with `hinoto_lustre` on CloudFlare Workers.

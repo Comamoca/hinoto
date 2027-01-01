@@ -1,0 +1,6 @@
+name = "server-component"
+main = "build/dev/javascript/server_component/index.js"
+compatibility_date = "2023-09-22"
+
+[build]
+command = "gleam build --no-print-progress"

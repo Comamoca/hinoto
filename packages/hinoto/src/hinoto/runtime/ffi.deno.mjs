@@ -158,28 +158,38 @@ export function upgradeWebSocket(req, handler, initial_state, ctx) {
   let state = initial_state;
   const wrapped = wrapWebSocket(socket);
 
-  socket.addEventListener("open", () => {
-    Promise.resolve(handler.on_open(wrapped, state, ctx))
+  // Callbacks run one after another, so an asynchronous `on_open` finishes
+  // before messages and the close are dispatched. A synchronous throw is
+  // reported like a rejected promise and leaves the queue usable.
+  let queue = Promise.resolve();
+  const enqueueNextState = (call, name) => {
+    queue = queue
+      .then(call)
       .then(new_state => { state = new_state; })
-      .catch(err => console.error("WebSocket on_open error:", err));
+      .catch(err => console.error(`WebSocket ${name} error:`, err));
+  };
+
+  socket.addEventListener("open", () => {
+    enqueueNextState(() => handler.on_open(wrapped, state, ctx), "on_open");
   });
 
   socket.addEventListener("message", event => {
     const message = toWebSocketMessage(event);
-    Promise.resolve(handler.on_message(wrapped, state, ctx, message))
-      .then(new_state => { state = new_state; })
-      .catch(err => console.error("WebSocket on_message error:", err));
+    enqueueNextState(
+      () => handler.on_message(wrapped, state, ctx, message),
+      "on_message",
+    );
   });
 
   socket.addEventListener("close", () => {
-    Promise.resolve(handler.on_close(wrapped, state, ctx))
+    queue = queue
+      .then(() => handler.on_close(wrapped, state, ctx))
       .catch(err => console.error("WebSocket on_close error:", err));
   });
 
+  // "close" always follows "error", so `on_close` is left to the listener above.
   socket.addEventListener("error", event => {
     console.error("WebSocket error:", event);
-    Promise.resolve(handler.on_close(wrapped, state, ctx))
-      .catch(err => console.error("WebSocket on_close error:", err));
   });
 
   return response;

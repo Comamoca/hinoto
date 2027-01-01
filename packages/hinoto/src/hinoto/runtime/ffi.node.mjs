@@ -233,19 +233,25 @@ export function doUpgradeWebSocket(hinoto, handler, initial_state) {
     return new Response(null, { status: 400 });
   }
 
-  let state = initial_state;
-
   wss.handleUpgrade(incoming, socket, head, (ws) => {
     const wrapped = wrapWebSocket(ws);
 
-    ws.on("open", () => {
-      Promise.resolve(handler.on_open(wrapped, state, env))
+    // A server-side `ws` socket is already open, so it never emits "open".
+    // Callbacks run one after another, so an asynchronous `on_open` finishes
+    // before messages and the close are dispatched. A synchronous throw is
+    // reported like a rejected promise and leaves the queue usable.
+    let state = initial_state;
+    let queue = Promise.resolve();
+    const enqueueNextState = (call, name) => {
+      queue = queue
+        .then(call)
         .then(new_state => { state = new_state; })
-        .catch(err => console.error("WebSocket on_open error:", err));
-    });
+        .catch(err => console.error(`WebSocket ${name} error:`, err));
+    };
+
+    enqueueNextState(() => handler.on_open(wrapped, state, env), "on_open");
 
     ws.on("message", (data, isBinary) => {
-      const wrapped = wrapWebSocket(ws);
       let message;
       if (isBinary) {
         message = new Binary(new Uint8Array(data.buffer, data.byteOffset, data.byteLength));
@@ -254,22 +260,21 @@ export function doUpgradeWebSocket(hinoto, handler, initial_state) {
       } else {
         message = new Text(String(data));
       }
-      Promise.resolve(handler.on_message(wrapped, state, env, message))
-        .then(new_state => { state = new_state; })
-        .catch(err => console.error("WebSocket on_message error:", err));
+      enqueueNextState(
+        () => handler.on_message(wrapped, state, env, message),
+        "on_message",
+      );
     });
 
     ws.on("close", () => {
-      const wrapped = wrapWebSocket(ws);
-      Promise.resolve(handler.on_close(wrapped, state, env))
+      queue = queue
+        .then(() => handler.on_close(wrapped, state, env))
         .catch(err => console.error("WebSocket on_close error:", err));
     });
 
+    // "close" always follows "error", so `on_close` is left to the listener above.
     ws.on("error", (error) => {
       console.error("WebSocket error:", error);
-      const wrapped = wrapWebSocket(ws);
-      Promise.resolve(handler.on_close(wrapped, state, env))
-        .catch(err => console.error("WebSocket on_close error:", err));
     });
   });
 

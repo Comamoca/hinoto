@@ -1,0 +1,43 @@
+name = "hinoto_lustre"
+version = "0.0.1"
+gleam = ">= 1.13.0"
+
+description = "Lustre server components for Hinoto."
+licences = ["MIT"]
+repository = { type = "github", user = "Comamoca", repo = "hinoto", path = "packages/hinoto_lustre" }
+links = [
+  { title = "Hinoto", href = "https://github.com/Comamoca/hinoto" },
+]
+
+[dependencies]
+gleam_stdlib = ">= 0.44.0 and < 2.0.0"
+gleam_http = ">= 4.1.1 and < 5.0.0"
+gleam_json = ">= 2.3.0 and < 4.0.0"
+lustre = ">= 5.8.0 and < 6.0.0"
+hinoto = { path = "../hinoto" }
+
+[dev-dependencies]
+gleam_erlang = ">= 1.3.0 and < 2.0.0"
+gleam_javascript = ">= 1.0.0 and < 2.0.0"
+gleeunit = ">= 1.0.0 and < 2.0.0"
+glinter = ">= 2.19.2 and < 3.0.0"
+mist = ">= 6.0.2 and < 7.0.0"
+metamon = ">= 0.23.0 and < 1.0.0"
+
+[javascript.deno]
+allow_read = true
+allow_env = ["METAMON_RUNS_MULTIPLIER"]
+
+[tools.glinter]
+[tools.glinter.rules]
+unused_exports = "off"
+
+[tools.glinter.ignore]
+"test/**/*.gleam" = [
+  "assert_ok_pattern",
+  "short_variable_name",
+  "missing_type_annotation",
+  "label_possible",
+  "missing_labels",
+  "unqualified_import",
+]

@@ -24,6 +24,14 @@ nix develop ../..#ci --command gleam test --target javascript
 nix develop ../..#ci --command gleam test --target erlang
 ```
 
+From `packages/hinoto_lustre`:
+
+```sh
+nix develop ../..#ci --command gleam format --check src test
+nix develop ../..#ci --command gleam test --target erlang
+nix develop ../..#ci --command gleam test --target javascript --runtime node  # also: deno, bun
+```
+
 To fix formatting, run `gleam format` without `--check`.
 
 From the repository root:
@@ -38,6 +46,7 @@ nix develop .#ci --command trellis run lint
 - Add or update tests for the behavior you change.
 - `packages/hinoto` changed: run the format check and the tests on Erlang, Node.js, Deno and Bun. A pass on one of them does not cover the others.
 - `packages/cli` changed: run its format check and its tests on both targets. CI runs only the JavaScript target.
+- `packages/hinoto_lustre` changed: run its format check and its tests on Erlang, Node.js, Deno and Bun. Its Mist test opens a real TCP connection.
 - Any Gleam source changed: run lint. It exits 0 even with warnings, so read the output and add no new ones.
 - `hinoto/runtime/node` has no conversion tests because it needs npm packages. After you change it, run `npm ci` and `gleam run` in `example/node_server`, then request `http://localhost:3000/`.
 
