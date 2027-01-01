@@ -197,8 +197,11 @@ fn close_session(session: Session(message)) -> Nil {
 }
 
 @target(erlang)
-@external(erlang, "server_component_ffi", "await_idle")
-fn await_idle(runtime: lustre.Runtime(message), timeout: Int) -> Nil
+@external(erlang, "server_component_ffi", "shutdown_when_idle")
+fn shutdown_when_idle(
+  runtime: lustre.Runtime(message),
+  shutdown: lustre.RuntimeMessage(message),
+) -> Bool
 
 @target(erlang)
 fn close_session(session: Session(message)) -> Nil {
@@ -207,10 +210,11 @@ fn close_session(session: Session(message)) -> Nil {
     lustre_server_component.deregister_callback(session.callback),
   )
   // The runtime queues its `on_disconnect` update to itself while it handles
-  // the deregistration, so the shutdown waits until the runtime has processed
-  // it and lands behind it.
-  await_idle(session.runtime, 100)
-  lustre.send(session.runtime, lustre.shutdown())
+  // the deregistration, so the shutdown waits for the runtime to finish it.
+  case shutdown_when_idle(session.runtime, lustre.shutdown()) {
+    True -> Nil
+    False -> lustre.send(session.runtime, lustre.shutdown())
+  }
 }
 
 /// Forwards a message from the client runtime to the Lustre component.

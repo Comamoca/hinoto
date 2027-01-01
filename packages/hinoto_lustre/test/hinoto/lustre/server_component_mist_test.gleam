@@ -27,7 +27,9 @@ import lustre/component
 @target(erlang)
 import lustre/effect
 @target(erlang)
-import lustre/element
+import lustre/element/html
+@target(erlang)
+import lustre/event
 @target(erlang)
 import mist
 @target(erlang)
@@ -114,6 +116,7 @@ fn start_with(handler: fn(Hinoto(Nil, Body)) -> Hinoto(Nil, Body)) -> Int {
 @target(erlang)
 type Message {
   Connected
+  Slow
   Disconnected
 }
 
@@ -123,6 +126,7 @@ fn erlang_self() -> process.Pid
 
 @target(erlang)
 /// Reports its own pid when it starts, and each lifecycle message it receives.
+/// Clicking the button keeps the runtime busy for a while.
 fn reporting_app(
   pid_report: process.Subject(process.Pid),
   connected: process.Subject(Nil),
@@ -139,13 +143,17 @@ fn reporting_app(
           process.send(connected, Nil)
           #(Nil, effect.none())
         }
+        Slow -> {
+          process.sleep(300)
+          #(Nil, effect.none())
+        }
         Disconnected -> {
           process.send(disconnected, Nil)
           #(Nil, effect.none())
         }
       }
     },
-    view: fn(_) { element.none() },
+    view: fn(_) { html.button([event.on_click(Slow)], []) },
     options: [
       component.on_connect(Connected),
       component.on_disconnect(Disconnected),
@@ -219,5 +227,33 @@ pub fn close_runs_on_disconnect_and_stops_the_component_test() {
   let assert Ok(_) = process.selector_receive(selector, 1000)
   // Closing does not connect again.
   let assert Error(Nil) = process.receive(connected, 100)
+  Nil
+}
+
+@target(erlang)
+pub fn close_keeps_on_disconnect_while_the_runtime_is_busy_test() {
+  let pid_report = process.new_subject()
+  let connected = process.new_subject()
+  let disconnected = process.new_subject()
+  let port =
+    start_with(fn(ctx) {
+      routes(
+        ctx,
+        server_component.new(
+          app: reporting_app(pid_report, connected, disconnected),
+          with: Nil,
+        ),
+      )
+    })
+  let client = connect(port, False)
+  let TextFrame(_mount) = receive_frame(client, 1000)
+  let assert Ok(_pid) = process.receive(pid_report, 1000)
+  let assert Ok(Nil) = process.receive(connected, 1000)
+
+  // The click keeps the runtime busy while the connection closes.
+  client_send(client, counter.click_event())
+  client_close(client)
+
+  let assert Ok(Nil) = process.receive(disconnected, 2000)
   Nil
 }
