@@ -197,48 +197,19 @@ fn close_session(session: Session(message)) -> Nil {
 }
 
 @target(erlang)
-/// A process id, as given by the Erlang FFI below.
-///
-type Pid
-
-@target(erlang)
-/// A reference that identifies one close.
-///
-type Ref
-
-@target(erlang)
-@external(erlang, "server_component_ffi", "current_pid")
-fn current_pid() -> Pid
-
-@target(erlang)
-@external(erlang, "server_component_ffi", "new_ref")
-fn new_ref() -> Ref
-
-@target(erlang)
-@external(erlang, "server_component_ffi", "notify")
-fn notify(pid: Pid, ref: Ref) -> Nil
-
-@target(erlang)
-@external(erlang, "server_component_ffi", "await_notify")
-fn await_notify(ref: Ref, timeout: Int) -> Nil
+@external(erlang, "server_component_ffi", "await_idle")
+fn await_idle(runtime: lustre.Runtime(message), timeout: Int) -> Nil
 
 @target(erlang)
 fn close_session(session: Session(message)) -> Nil {
-  let pid = current_pid()
-  let ref = new_ref()
   lustre.send(
     session.runtime,
     lustre_server_component.deregister_callback(session.callback),
   )
-  // The runtime queues its `on_disconnect` update while it handles the
-  // deregistration. Registering another callback is handled after that, so
-  // when the ack arrives the update is already in the runtime's mailbox and
-  // the shutdown sent next lands behind it.
-  lustre.send(
-    session.runtime,
-    lustre_server_component.register_callback(fn(_) { notify(pid, ref) }),
-  )
-  await_notify(ref, 100)
+  // The runtime queues its `on_disconnect` update to itself while it handles
+  // the deregistration, so the shutdown waits until the runtime has processed
+  // it and lands behind it.
+  await_idle(session.runtime, 100)
   lustre.send(session.runtime, lustre.shutdown())
 }
 

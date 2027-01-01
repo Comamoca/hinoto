@@ -113,6 +113,7 @@ fn start_with(handler: fn(Hinoto(Nil, Body)) -> Hinoto(Nil, Body)) -> Int {
 
 @target(erlang)
 type Message {
+  Connected
   Disconnected
 }
 
@@ -121,10 +122,10 @@ type Message {
 fn erlang_self() -> process.Pid
 
 @target(erlang)
-/// Reports its own pid when it starts, and to `disconnected` when the client
-/// connection closes.
+/// Reports its own pid when it starts, and each lifecycle message it receives.
 fn reporting_app(
   pid_report: process.Subject(process.Pid),
+  connected: process.Subject(Nil),
   disconnected: process.Subject(Nil),
 ) -> lustre.App(Nil, Nil, Message) {
   lustre.component(
@@ -134,6 +135,10 @@ fn reporting_app(
     },
     update: fn(_, message) {
       case message {
+        Connected -> {
+          process.send(connected, Nil)
+          #(Nil, effect.none())
+        }
         Disconnected -> {
           process.send(disconnected, Nil)
           #(Nil, effect.none())
@@ -141,7 +146,10 @@ fn reporting_app(
       }
     },
     view: fn(_) { element.none() },
-    options: [component.on_disconnect(Disconnected)],
+    options: [
+      component.on_connect(Connected),
+      component.on_disconnect(Disconnected),
+    ],
   )
 }
 
@@ -181,13 +189,14 @@ pub fn websocket_bridge_sends_mount_and_reconcile_test() {
 @target(erlang)
 pub fn close_runs_on_disconnect_and_stops_the_component_test() {
   let pid_report = process.new_subject()
+  let connected = process.new_subject()
   let disconnected = process.new_subject()
   let port =
     start_with(fn(ctx) {
       routes(
         ctx,
         server_component.new(
-          app: reporting_app(pid_report, disconnected),
+          app: reporting_app(pid_report, connected, disconnected),
           with: Nil,
         ),
       )
@@ -195,6 +204,8 @@ pub fn close_runs_on_disconnect_and_stops_the_component_test() {
   let client = connect(port, False)
   let TextFrame(_mount) = receive_frame(client, 1000)
   let assert Ok(pid) = process.receive(pid_report, 1000)
+  // One connection runs `on_connect` once.
+  let assert Ok(Nil) = process.receive(connected, 1000)
   // `on_disconnect` runs in the runtime process, so its report proves the
   // update ran before the runtime stopped.
   let selector =
@@ -206,5 +217,7 @@ pub fn close_runs_on_disconnect_and_stops_the_component_test() {
 
   let assert Ok(Nil) = process.receive(disconnected, 1000)
   let assert Ok(_) = process.selector_receive(selector, 1000)
+  // Closing does not connect again.
+  let assert Error(Nil) = process.receive(connected, 100)
   Nil
 }

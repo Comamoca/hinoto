@@ -1,27 +1,44 @@
 -module(server_component_ffi).
--export([current_pid/0, new_ref/0, notify/2, await_notify/2]).
+-export([await_idle/2]).
 
 %% Erlang FFI for closing a server component. The module avoids a runtime
 %% dependency on `gleam_erlang` so the package can keep it as a dev dependency.
 
-%% The pid of the calling process.
-current_pid() ->
-    erlang:self().
+%% Waits until the runtime process has handled the messages it had, or until
+%% `Timeout` milliseconds pass.
+%%
+%% A server component runtime queues its `on_disconnect` update to itself while
+%% it handles the deregistration, so a shutdown sent after this returns lands
+%% behind that update. Observing the process keeps the barrier free of any
+%% registration, which would run `on_connect` again. Runtimes that are not a
+%% plain subject, such as a named one, cannot be observed and return at once.
+await_idle(Runtime, Timeout) ->
+    case runtime_pid(Runtime) of
+        undefined ->
+            nil;
+        Pid ->
+            Deadline = erlang:monotonic_time(millisecond) + Timeout,
+            poll(Pid, Deadline)
+    end.
 
-new_ref() ->
-    erlang:make_ref().
+runtime_pid({subject, Pid, _Tag}) -> Pid;
+runtime_pid(_) -> undefined.
 
-%% Tells the process that owns `Pid` that `Ref` was reached.
-notify(Pid, Ref) ->
-    Pid ! {hinoto_lustre_ack, Ref},
-    nil.
-
-%% Waits for `notify/2` to reach this process, or for `Timeout` milliseconds to
-%% pass, whichever comes first.
-await_notify(Ref, Timeout) ->
-    receive
-        {hinoto_lustre_ack, Ref} ->
-            nil
-    after Timeout ->
-        nil
+%% A runtime in `waiting` has an empty mailbox and is blocked in `receive`, so
+%% everything queued before, including the `on_disconnect` update, is done.
+poll(Pid, Deadline) ->
+    case erlang:process_info(Pid, status) of
+        {status, waiting} ->
+            nil;
+        undefined ->
+            %% The runtime is gone, so there is nothing left to wait for.
+            nil;
+        _ ->
+            case erlang:monotonic_time(millisecond) >= Deadline of
+                true ->
+                    nil;
+                false ->
+                    timer:sleep(1),
+                    poll(Pid, Deadline)
+            end
     end.
